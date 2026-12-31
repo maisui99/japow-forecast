@@ -16,15 +16,13 @@ MODEL_LABELS = {
     "jma_seamless": "JMA",
 }
 ELEVATIONS = ("base", "mid", "top")
-ELEVATION_LABELS = {"base": "山脚", "mid": "山腰", "top": "山顶"}
+ELEVATION_LABELS = {"base": "Base", "mid": "Mid", "top": "Top"}
 
 
 @dataclass(frozen=True)
 class Resort:
     id: str
-    name_zh: str
     name_en: str
-    name_ja: str
     region: str
     lat: float
     lon: float
@@ -72,9 +70,7 @@ def load_config(path: Path | None = None) -> ResortConfig:
 def _parse_resort(item: dict[str, Any]) -> Resort:
     return Resort(
         id=str(item["id"]),
-        name_zh=str(item["name_zh"]),
         name_en=str(item.get("name_en") or item["id"]),
-        name_ja=str(item.get("name_ja") or ""),
         region=str(item.get("region") or ""),
         lat=float(item["lat"]),
         lon=float(item["lon"]),

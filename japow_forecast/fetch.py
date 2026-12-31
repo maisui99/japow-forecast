@@ -93,9 +93,9 @@ def fetch_forecasts(
     )
 
 
-def shanghai_timestamp(when: datetime) -> str:
-    local = when.astimezone(ZoneInfo("Asia/Shanghai"))
-    return local.strftime("%Y-%m-%d %H:%M Asia/Shanghai")
+def japan_timestamp(when: datetime) -> str:
+    local = when.astimezone(ZoneInfo("Asia/Tokyo"))
+    return local.strftime("%Y-%m-%d %H:%M JST")
 
 
 def _build_url(config: ResortConfig, band: str, start: date, end: date) -> str:
