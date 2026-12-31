@@ -12,7 +12,12 @@ English: a small open-source tool that fetches Open-Meteo multi-model forecasts 
 - 输出单文件 HTML，不依赖外部 JS/CSS。
 - 支持用命令行改日期和输出路径。
 
-示例报告：站点首页 [`index.html`](index.html)，副本在 [`reports/2027-01-06_2027-01-09.html`](reports/2027-01-06_2027-01-09.html)。打开仓库根目录即可查看 2027-01-06 至 2027-01-09 的完整报告。
+示例报告（2027-01-06 至 2027-01-09）：
+
+- [`index.html`](index.html)，副本在 [`reports/2027-01-06_2027-01-09.html`](reports/2027-01-06_2027-01-09.html)：单独整理的完整报告，**不是**由本工具生成。
+- [`reports/2027-01-06_2027-01-09.json`](reports/2027-01-06_2027-01-09.json)：本工具对同一窗口的分类结果。
+
+两者的判断规则和抓取时间不同，个别日期的结论会不一致，例如夏油高原和藏王温泉的 1 月 8 日、9 日。
 
 ## 安装
 
@@ -36,7 +41,7 @@ japow-forecast --help
 生成指定日期的报告：
 
 ```bash
-python3 -m japow_forecast --start 2027-01-06 --end 2027-01-09 --out reports/2027-01-06_2027-01-09.html
+python3 -m japow_forecast --start 2027-01-06 --end 2027-01-09 --out report.html
 ```
 
 不传日期时，默认从日本当天起共 4 天，输出 `report.html`。
@@ -49,6 +54,8 @@ python3 -m japow_forecast --start 2027-01-06 --end 2027-01-09 \
   --resorts resorts.json \
   --json-out reports/summary.json
 ```
+
+加上 `--index` 会把同一份报告再写到 `index.html`，也就是站点首页，**会覆盖现有首页**。要写到别处，用 `--index 路径`。
 
 Open-Meteo 免费预报大约覆盖未来 16 天。超出时效或网络失败时，报告会写明无法获取，不会编造数字。
 

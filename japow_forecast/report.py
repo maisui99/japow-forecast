@@ -60,8 +60,7 @@ def render_html(
 <meta property="og:title" content="日本雪场雪质预测 {report.start.isoformat()} – {report.end.isoformat()}">
 <meta property="og:description" content="10 个日本雪场的多模式雪质预报，含冻结高度、气温、湿球与降水依据。">
 <meta property="og:type" content="website">
-<meta property="og:image" content="og.png">
-<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:card" content="summary">
 <style>
 {_css()}
 </style>
