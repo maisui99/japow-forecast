@@ -27,7 +27,7 @@ class ReportTests(unittest.TestCase):
         )
         self.assertIn("No usable live forecast was retrieved", html)
         self.assertIn("invents no numbers", html)
-        self.assertNotIn("steadiest dry-powder signal", html)
+        self.assertNotIn("fresh dry-powder signal", html)
         self.assertIn("7:1", html)
         self.assertIn('lang="en"', html)
 
@@ -44,6 +44,8 @@ class ReportTests(unittest.TestCase):
             self.assertIn("Nozawa Onsen", text)
             self.assertIn("modelTabs", text)
             self.assertIn("SURF&amp;SNOW", text)
+            self.assertIn("Cold dry snow", text)
+            self.assertIn("independent models", text)
 
 
 if __name__ == "__main__":

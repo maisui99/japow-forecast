@@ -9,15 +9,23 @@ freezing level and model agreement take priority.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from statistics import median
 from typing import Any, Iterable
 
 from japow_forecast.resorts import ELEVATIONS, MODEL_LABELS, Resort, ResortConfig
 
+# Liquid precipitation at mid-mountain over the 24 hours ending at 16:00.
+# Below this, a cold day is existing snow, not fresh powder. This is an amount
+# check only. The Open-Meteo snow-to-liquid ratio is not used.
+FRESH_SNOW_MM = 3.0
+FRESH_SNOW_MIN_HOURS = 18
+
 QUALITY_ORDER = (
     "dry_powder",
     "medium_powder",
+    "cold_dry",
+    "dry_snow",
     "upper_dry_base_wet",
     "wet_snow",
     "rain_mix",
@@ -26,19 +34,24 @@ QUALITY_ORDER = (
 QUALITY_LABEL = {
     "dry_powder": "Dry powder",
     "medium_powder": "Medium powder",
+    "cold_dry": "Cold dry snow",
+    "dry_snow": "Dry snow",
     "upper_dry_base_wet": "Dry above, wet below",
     "wet_snow": "Wet snow",
     "rain_mix": "Rain or mixed",
     "unknown": "Insufficient data",
 }
 QUALITY_HINT = {
-    "dry_powder": "Mid and top are well below freezing, the freezing level is below the base, and precipitation is mostly snow.",
-    "medium_powder": "Still below freezing, but milder, so the snow is less fluffy than cold dry powder.",
+    "dry_powder": "Mid and top are well below freezing, the freezing level is below the base, and at least 3 mm of precipitation fell at mid-mountain in the 24 hours ending at 16:00.",
+    "medium_powder": "Still below freezing, but milder, and enough new precipitation fell for a fresh snow surface.",
+    "cold_dry": "The mountain is cold and dry, but less than 3 mm of precipitation fell in the last 24 hours. This is existing cold snow, not fresh powder to ski.",
+    "dry_snow": "The snow is still dry, but milder than cold powder, and little new precipitation fell in the last 24 hours.",
     "upper_dry_base_wet": "The upper mountain is still cold while the base is near or above freezing. Mid-mountain can be dry while the base is wet snow or mixed.",
     "wet_snow": "Wet-bulb temperature at skiing elevation is near 0°C, so the snow is wet and heavy.",
     "rain_mix": "There is a credible rain signal at this elevation, or the wet-bulb is above 0°C with precipitation.",
     "unknown": "This day does not have enough model data to classify.",
 }
+POWDER_QUALITIES = frozenset({"dry_powder", "medium_powder"})
 
 
 @dataclass
@@ -65,6 +78,10 @@ class ModelDay:
     quality: str
     rain_risk: bool
     notes: list[str] = field(default_factory=list)
+    fresh_snow_mm: float | None = None
+    fresh_snow_hours: int = 0
+    counted: bool = True
+    duplicate_of: str | None = None
 
 
 @dataclass
@@ -78,6 +95,8 @@ class ResortDay:
     bands: dict[str, BandStats]
     model_days: list[ModelDay]
     reasons: list[str]
+    fresh_snow_mm: float | None = None
+    duplicate_of: str | None = None
 
 
 @dataclass
@@ -147,34 +166,54 @@ def classify_resort_day(
             reasons=["No hourly forecast is available for this day."],
         )
 
+    duplicate_of = mark_duplicate_best_match(model_days, resort_series, times, day)
+    counted = [md for md in model_days if md.counted]
+    if not counted:
+        counted = model_days
+
     consensus_bands = {
-        band: _median_band([md.bands[band] for md in model_days], resort.elevation(band))
+        band: _median_band([md.bands[band] for md in counted], resort.elevation(band))
         for band in ELEVATIONS
     }
-    fl_values = [md.freezing_level_m for md in model_days if md.freezing_level_m is not None]
+    fl_values = [md.freezing_level_m for md in counted if md.freezing_level_m is not None]
     consensus_fl = median(fl_values) if fl_values else None
-    quality = classify_from_bands(consensus_bands, consensus_fl, resort)
+    thermal = classify_from_bands(consensus_bands, consensus_fl, resort)
+    fresh_values = [md.fresh_snow_mm for md in counted if md.fresh_snow_mm is not None]
+    fresh_snow = float(median(fresh_values)) if fresh_values else None
+    quality = apply_fresh_snow(thermal, fresh_snow)
     for band in ELEVATIONS:
         consensus_bands[band].quality = classify_band(consensus_bands[band])
 
-    votes = [md.quality for md in model_days]
+    votes = [md.quality for md in counted]
     majority = _majority_quality(votes)
     # Keep the headline consistent with the median numbers shown in the report.
-    # If that label matches no model, fall back to the majority vote.
+    # If that label matches no independent model, fall back to the majority vote.
     if votes.count(quality) == 0 and majority is not None:
         quality = majority
+        # A majority powder vote still needs enough new snow on the consensus numbers.
+        quality = apply_fresh_snow(quality, fresh_snow)
     agree = sum(1 for vote in votes if vote == quality)
-    reasons = _reasons(consensus_bands, consensus_fl, resort, quality, model_days)
+    reasons = _reasons(
+        consensus_bands,
+        consensus_fl,
+        resort,
+        quality,
+        model_days,
+        fresh_snow,
+        duplicate_of,
+    )
     return ResortDay(
         resort_id=resort.id,
         day=day,
         quality=quality,
-        agreement=f"{agree}/{len(model_days)}",
-        models_used=len(model_days),
+        agreement=f"{agree}/{len(counted)}",
+        models_used=len(counted),
         consensus_freezing_level_m=consensus_fl,
         bands=consensus_bands,
         model_days=model_days,
         reasons=reasons,
+        fresh_snow_mm=fresh_snow,
+        duplicate_of=duplicate_of,
     )
 
 
@@ -371,11 +410,23 @@ def _classify_model_day(
 
     for band in bands.values():
         band.quality = classify_band(band)
-    quality = classify_from_bands(bands, freezing_level, resort)
+    thermal = classify_from_bands(bands, freezing_level, resort)
+    mid_hourly = (resort_series.get("mid") or {}).get(model) or {}
+    fresh_snow, fresh_hours = fresh_snow_mm(
+        mid_hourly.get("precipitation") or [],
+        times,
+        day,
+        config.daytime_end,
+    )
+    quality = apply_fresh_snow(thermal, fresh_snow)
     rain_risk = any(_band_rain_risk(bands[band]) for band in ELEVATIONS)
     notes = []
     if source == "estimated":
         notes.append("This model has no reliable freezing level, so it is estimated from the three elevation temperatures.")
+    if thermal in POWDER_QUALITIES and quality not in POWDER_QUALITIES:
+        notes.append(
+            "Temperatures support powder, but mid-mountain precipitation in the 24 hours ending at 16:00 is below 3 mm, so this is not called fresh powder."
+        )
     return ModelDay(
         model=model,
         freezing_level_m=freezing_level,
@@ -384,6 +435,8 @@ def _classify_model_day(
         quality=quality,
         rain_risk=rain_risk,
         notes=notes,
+        fresh_snow_mm=fresh_snow,
+        fresh_snow_hours=fresh_hours,
     )
 
 
@@ -498,12 +551,109 @@ def _freezing_between_base_and_mid(
     return resort.base_m + 40 <= freezing_level_m <= resort.mid_m + 40
 
 
+def apply_fresh_snow(quality: str, fresh_mm: float | None) -> str:
+    """Keep a powder label only when enough new precipitation fell."""
+    if quality not in POWDER_QUALITIES:
+        return quality
+    if fresh_mm is not None and fresh_mm >= FRESH_SNOW_MM:
+        return quality
+    return "cold_dry" if quality == "dry_powder" else "dry_snow"
+
+
+def fresh_snow_mm(
+    precipitation: list[Any],
+    times: list[str],
+    day: date,
+    hour_end: int,
+) -> tuple[float | None, int]:
+    """Sum mid-mountain precipitation for the 24 hours ending at hour_end.
+
+    Open-Meteo precipitation is the total for the preceding hour, so the hour
+    stamped 16:00 covers 15:00-16:00. The window is the previous day 17:00
+    through this day 16:00 when hour_end is 16.
+    """
+    end = datetime.fromisoformat(f"{day.isoformat()}T{hour_end:02d}:00")
+    start = end - timedelta(hours=24)
+    total = 0.0
+    hours = 0
+    for stamp, value in zip(times, precipitation):
+        when = datetime.fromisoformat(stamp)
+        if not (start < when <= end):
+            continue
+        if value is None:
+            continue
+        total += float(value)
+        hours += 1
+    if hours < FRESH_SNOW_MIN_HOURS:
+        return None, hours
+    return round(total, 2), hours
+
+
+def mark_duplicate_best_match(
+    model_days: list[ModelDay],
+    resort_series: dict[str, dict[str, dict[str, list[Any]]]],
+    times: list[str],
+    day: date,
+) -> str | None:
+    """Drop Best Match from the vote when it copies another model that day."""
+    best = next((md for md in model_days if md.model == "best_match"), None)
+    if best is None:
+        return None
+    for other in model_days:
+        if other.model == "best_match":
+            continue
+        if model_day_series_match(resort_series, "best_match", other.model, times, day):
+            best.counted = False
+            best.duplicate_of = other.model
+            label = MODEL_LABELS.get(other.model, other.model)
+            best.notes.append(
+                f"Best Match matches {label} hour by hour on this day, so it is shown but not counted as a separate vote."
+            )
+            return other.model
+    return None
+
+
+def model_day_series_match(
+    resort_series: dict[str, dict[str, dict[str, list[Any]]]],
+    left: str,
+    right: str,
+    times: list[str],
+    day: date,
+) -> bool:
+    left_hourly = (resort_series.get("mid") or {}).get(left) or {}
+    right_hourly = (resort_series.get("mid") or {}).get(right) or {}
+    compared = 0
+    prefix = day.isoformat()
+    for index, stamp in enumerate(times):
+        if not stamp.startswith(prefix):
+            continue
+        pair = []
+        for hourly in (left_hourly, right_hourly):
+            temps = hourly.get("temperature_2m") or []
+            precips = hourly.get("precipitation") or []
+            temp = temps[index] if index < len(temps) else None
+            precip = precips[index] if index < len(precips) else None
+            pair.append((temp, precip))
+        if any(value is None for item in pair for value in item):
+            if pair[0] != pair[1]:
+                return False
+            continue
+        compared += 1
+        if abs(float(pair[0][0]) - float(pair[1][0])) > 1e-6:
+            return False
+        if abs(float(pair[0][1]) - float(pair[1][1])) > 1e-6:
+            return False
+    return compared >= 12
+
+
 def _reasons(
     bands: dict[str, BandStats],
     freezing_level_m: float | None,
     resort: Resort,
     quality: str,
     model_days: list[ModelDay],
+    fresh_snow_mm_value: float | None = None,
+    duplicate_of: str | None = None,
 ) -> list[str]:
     mid, base, top = bands["mid"], bands["base"], bands["top"]
     reasons = [
@@ -526,11 +676,32 @@ def _reasons(
         f"top {_fmt_mm(top.precip_mm)}; filtered rain: base {_fmt_mm(base.rain_mm)}, "
         f"mid {_fmt_mm(mid.rain_mm)}, top {_fmt_mm(top.rain_mm)}."
     )
+    if fresh_snow_mm_value is None:
+        reasons.append(
+            "New-snow window is incomplete, so a powder label is not used. "
+            "The window is mid-mountain precipitation in the 24 hours ending at 16:00."
+        )
+    else:
+        reasons.append(
+            f"Mid-mountain precipitation in the 24 hours ending at 16:00: {fresh_snow_mm_value:.1f} mm. "
+            f"Powder labels need at least {FRESH_SNOW_MM:.0f} mm. This amount check does not use the snow-to-liquid ratio."
+        )
     votes = ", ".join(
-        f"{MODEL_LABELS.get(md.model, md.model)}={QUALITY_LABEL[md.quality]}"
+        (
+            f"{MODEL_LABELS.get(md.model, md.model)}={QUALITY_LABEL[md.quality]}"
+            + (
+                f" (same as {MODEL_LABELS.get(md.duplicate_of, md.duplicate_of)}, not counted)"
+                if md.duplicate_of
+                else ""
+            )
+        )
         for md in model_days
     )
     reasons.append(f"Model calls: {votes}.")
+    if duplicate_of:
+        reasons.append(
+            f"Agreement counts independent models only. Best Match copied {MODEL_LABELS.get(duplicate_of, duplicate_of)} on this day."
+        )
     reasons.append("Open-Meteo snow-to-liquid ratio is not used; it stays near 7:1 and cannot separate dry powder from wet snow.")
     return reasons
 
