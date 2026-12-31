@@ -1,0 +1,625 @@
+"""Classify snow quality from freezing level, temperature, wet-bulb and rain.
+
+Open-Meteo snowfall is essentially precipitation × 0.7 cm/mm, so the implied
+snow-to-liquid ratio is almost always about 7:1. That ratio is never used here.
+Rain fields can also show small stray values at cold elevations; wet-bulb,
+freezing level and model agreement take priority.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import date, datetime
+from statistics import median
+from typing import Any, Iterable
+
+from japow_forecast.resorts import ELEVATIONS, MODEL_LABELS, Resort, ResortConfig
+
+QUALITY_ORDER = (
+    "dry_powder",
+    "medium_powder",
+    "upper_dry_base_wet",
+    "wet_snow",
+    "rain_mix",
+    "unknown",
+)
+QUALITY_ZH = {
+    "dry_powder": "干粉",
+    "medium_powder": "中等粉雪",
+    "upper_dry_base_wet": "上干下湿",
+    "wet_snow": "湿雪",
+    "rain_mix": "雨雪",
+    "unknown": "数据不足",
+}
+QUALITY_HINT = {
+    "dry_powder": "山腰与山顶明显低于冰点，冻结高度低于山脚，降水以降雪为主。",
+    "medium_powder": "仍在冰点以下，但温度较温和，雪质不如深冷干粉蓬松。",
+    "upper_dry_base_wet": "山上仍冷、山下接近或高于冰点，常见山腰干雪、山脚湿雪或雨夹雪。",
+    "wet_snow": "滑雪高度湿球温度接近 0°C，雪偏湿、偏沉。",
+    "rain_mix": "该高度有较可信的降雨信号，或湿球高于 0°C 且有降水。",
+    "unknown": "该日缺少足够的模式数据，无法判断。",
+}
+
+
+@dataclass
+class BandStats:
+    elevation_m: float
+    t_mean: float | None = None
+    t_max: float | None = None
+    tw_mean: float | None = None
+    tw_max: float | None = None
+    precip_mm: float | None = None
+    rain_mm_raw: float | None = None
+    rain_mm: float | None = None
+    snowfall_cm: float | None = None
+    hours: int = 0
+    quality: str = "unknown"
+
+
+@dataclass
+class ModelDay:
+    model: str
+    freezing_level_m: float | None
+    freezing_level_source: str
+    bands: dict[str, BandStats]
+    quality: str
+    rain_risk: bool
+    notes: list[str] = field(default_factory=list)
+
+
+@dataclass
+class ResortDay:
+    resort_id: str
+    day: date
+    quality: str
+    agreement: str
+    models_used: int
+    consensus_freezing_level_m: float | None
+    bands: dict[str, BandStats]
+    model_days: list[ModelDay]
+    reasons: list[str]
+
+
+@dataclass
+class ForecastReport:
+    start: date
+    end: date
+    days: list[date]
+    resort_days: dict[str, dict[date, ResortDay]]
+    fetch_errors: list[str]
+    data_ok: bool
+
+
+def classify_forecast(
+    config: ResortConfig,
+    series: dict[str, dict[str, dict[str, dict[str, list[Any]]]]],
+    times: list[str],
+    start: date,
+    end: date,
+    fetch_errors: list[str] | None = None,
+) -> ForecastReport:
+    days = _date_range(start, end)
+    resort_days: dict[str, dict[date, ResortDay]] = {}
+    any_data = False
+    for resort in config.resorts:
+        resort_days[resort.id] = {}
+        for day in days:
+            result = classify_resort_day(config, resort, series.get(resort.id, {}), times, day)
+            resort_days[resort.id][day] = result
+            if result.quality != "unknown":
+                any_data = True
+    return ForecastReport(
+        start=start,
+        end=end,
+        days=days,
+        resort_days=resort_days,
+        fetch_errors=list(fetch_errors or []),
+        data_ok=any_data,
+    )
+
+
+def classify_resort_day(
+    config: ResortConfig,
+    resort: Resort,
+    resort_series: dict[str, dict[str, dict[str, list[Any]]]],
+    times: list[str],
+    day: date,
+) -> ResortDay:
+    model_days: list[ModelDay] = []
+    for model in config.models:
+        model_day = _classify_model_day(config, resort, resort_series, times, day, model)
+        if model_day is not None:
+            model_days.append(model_day)
+
+    if not model_days:
+        empty_bands = {
+            band: BandStats(elevation_m=resort.elevation(band)) for band in ELEVATIONS
+        }
+        return ResortDay(
+            resort_id=resort.id,
+            day=day,
+            quality="unknown",
+            agreement="0/0",
+            models_used=0,
+            consensus_freezing_level_m=None,
+            bands=empty_bands,
+            model_days=[],
+            reasons=["该日没有可用的逐小时预报。"],
+        )
+
+    consensus_bands = {
+        band: _median_band([md.bands[band] for md in model_days], resort.elevation(band))
+        for band in ELEVATIONS
+    }
+    fl_values = [md.freezing_level_m for md in model_days if md.freezing_level_m is not None]
+    consensus_fl = median(fl_values) if fl_values else None
+    quality = classify_from_bands(consensus_bands, consensus_fl, resort)
+    for band in ELEVATIONS:
+        consensus_bands[band].quality = classify_band(consensus_bands[band])
+
+    votes = [md.quality for md in model_days]
+    majority = _majority_quality(votes)
+    # Keep the headline consistent with the median numbers shown in the report.
+    # If that label matches no model, fall back to the majority vote.
+    if votes.count(quality) == 0 and majority is not None:
+        quality = majority
+    agree = sum(1 for vote in votes if vote == quality)
+    reasons = _reasons(consensus_bands, consensus_fl, resort, quality, model_days)
+    return ResortDay(
+        resort_id=resort.id,
+        day=day,
+        quality=quality,
+        agreement=f"{agree}/{len(model_days)}",
+        models_used=len(model_days),
+        consensus_freezing_level_m=consensus_fl,
+        bands=consensus_bands,
+        model_days=model_days,
+        reasons=reasons,
+    )
+
+
+def classify_from_bands(
+    bands: dict[str, BandStats],
+    freezing_level_m: float | None,
+    resort: Resort,
+) -> str:
+    base, mid, top = bands["base"], bands["mid"], bands["top"]
+    if mid.t_mean is None and mid.tw_mean is None:
+        return "unknown"
+
+    mid_q = classify_band(mid)
+    top_q = classify_band(top)
+    base_q = classify_band(base)
+
+    if mid_q == "rain_mix" or top_q == "rain_mix":
+        return "rain_mix"
+    if mid_q == "wet_snow":
+        if base_q in {"wet_snow", "rain_mix"} or _base_is_wet(base, freezing_level_m, resort):
+            return "wet_snow"
+        return "wet_snow"
+
+    mountain_dry = mid_q in {"dry_powder", "medium_powder"} and top_q in {
+        "dry_powder",
+        "medium_powder",
+        "unknown",
+    }
+    if mountain_dry and (
+        base_q in {"wet_snow", "rain_mix"}
+        or _base_is_wet(base, freezing_level_m, resort)
+        or _freezing_between_base_and_mid(freezing_level_m, resort)
+    ):
+        return "upper_dry_base_wet"
+
+    if mid_q == "dry_powder" and top_q in {"dry_powder", "unknown"}:
+        freezing_below_base = (
+            freezing_level_m is None or freezing_level_m < resort.base_m + 40
+        )
+        if freezing_below_base and not _base_is_wet(base, freezing_level_m, resort):
+            return "dry_powder"
+        return "medium_powder"
+
+    if mid_q in {"dry_powder", "medium_powder"}:
+        return "medium_powder"
+    return mid_q
+
+
+def classify_band(band: BandStats) -> str:
+    if band.t_mean is None and band.tw_mean is None:
+        return "unknown"
+    if _band_rain_risk(band):
+        return "rain_mix"
+    tw = band.tw_mean
+    t = band.t_mean
+    tw_max = band.tw_max
+    if (tw is not None and tw >= -1.5) or (t is not None and t >= -0.6):
+        return "wet_snow"
+    if tw_max is not None and tw_max >= -0.4 and (band.precip_mm or 0) >= 0.4:
+        return "wet_snow"
+    cold_enough = (t is not None and t <= -6.0) or (tw is not None and tw <= -5.0)
+    still_dry = tw is None or tw <= -3.5
+    if cold_enough and still_dry:
+        return "dry_powder"
+    return "medium_powder"
+
+
+def estimate_freezing_level(
+    elevations: dict[str, float],
+    temps: dict[str, float | None],
+) -> float | None:
+    points = [
+        (elevations[band], temps[band])
+        for band in ELEVATIONS
+        if temps.get(band) is not None
+    ]
+    if len(points) < 2:
+        return None
+    points.sort()
+    if all(temp < 0 for _, temp in points):
+        (z0, t0), (z1, t1) = points[0], points[1]
+        lapse = (t1 - t0) / (z1 - z0) if z1 != z0 else -0.0065
+        if lapse >= -0.0005:
+            lapse = -0.0065
+        return z0 + (0.0 - t0) / lapse
+    if all(temp > 0 for _, temp in points):
+        (z0, t0), (z1, t1) = points[-2], points[-1]
+        lapse = (t1 - t0) / (z1 - z0) if z1 != z0 else -0.0065
+        if abs(lapse) < 0.0005:
+            lapse = -0.0065
+        return z1 + (0.0 - t1) / lapse
+    for (z0, t0), (z1, t1) in zip(points, points[1:]):
+        if t0 == 0:
+            return z0
+        if (t0 < 0 <= t1) or (t1 < 0 <= t0):
+            if t1 == t0:
+                return z0
+            return z0 + (0.0 - t0) * (z1 - z0) / (t1 - t0)
+    return None
+
+
+def plausible_model_freezing_level(
+    model_fl: float | None,
+    estimated_fl: float | None,
+    temps: dict[str, float | None],
+) -> bool:
+    if model_fl is None:
+        return False
+    if model_fl < -800 or model_fl > 6000:
+        return False
+    # GFS often reports 0 m even when the mountain is well below freezing.
+    if abs(model_fl) < 1.0:
+        base_t = temps.get("base")
+        if base_t is not None and base_t <= -2.0:
+            return False
+        if estimated_fl is not None and estimated_fl > 200:
+            return False
+    if estimated_fl is not None and abs(model_fl - estimated_fl) > 1800:
+        return False
+    return True
+
+
+def filtered_rain_mm(
+    rain: float | None,
+    precip: float | None,
+    wet_bulb: float | None,
+    temperature: float | None,
+) -> float:
+    rain_val = float(rain or 0.0)
+    precip_val = float(precip or 0.0)
+    if rain_val <= 0:
+        return 0.0
+    # Prefer wet-bulb: stray rain is common while Tw is clearly below freezing.
+    if wet_bulb is not None and wet_bulb < -1.5 and (temperature is None or temperature < 0.4):
+        return 0.0
+    if wet_bulb is not None and wet_bulb < -1.0 and rain_val < 0.3:
+        return 0.0
+    if temperature is not None and temperature <= -2.0 and rain_val < 0.5:
+        return 0.0
+    if precip_val > 0 and rain_val > precip_val + 0.2:
+        rain_val = precip_val
+    return rain_val
+
+
+def _classify_model_day(
+    config: ResortConfig,
+    resort: Resort,
+    resort_series: dict[str, dict[str, dict[str, list[Any]]]],
+    times: list[str],
+    day: date,
+    model: str,
+) -> ModelDay | None:
+    bands: dict[str, BandStats] = {}
+    temps: dict[str, float | None] = {}
+    model_fl_samples: list[float] = []
+    any_hours = False
+    for band_name in ELEVATIONS:
+        hourly = (resort_series.get(band_name) or {}).get(model) or {}
+        stats = _daytime_stats(
+            hourly,
+            times,
+            day,
+            config.daytime_start,
+            config.daytime_end,
+            resort.elevation(band_name),
+        )
+        bands[band_name] = stats
+        temps[band_name] = stats.t_mean
+        if stats.hours:
+            any_hours = True
+        model_fl_samples.extend(
+            _daytime_values(
+                hourly.get("freezing_level_height") or [],
+                times,
+                day,
+                config.daytime_start,
+                config.daytime_end,
+            )
+        )
+    if not any_hours:
+        return None
+
+    estimated = estimate_freezing_level(
+        {band: resort.elevation(band) for band in ELEVATIONS},
+        temps,
+    )
+    model_fl = median(model_fl_samples) if model_fl_samples else None
+    if plausible_model_freezing_level(model_fl, estimated, temps):
+        freezing_level = model_fl
+        source = "model"
+    else:
+        freezing_level = estimated
+        source = "estimated" if estimated is not None else "missing"
+
+    for band in bands.values():
+        band.quality = classify_band(band)
+    quality = classify_from_bands(bands, freezing_level, resort)
+    rain_risk = any(_band_rain_risk(bands[band]) for band in ELEVATIONS)
+    notes = []
+    if source == "estimated":
+        notes.append("该模式无可靠冻结高度，改用三海拔气温估算。")
+    return ModelDay(
+        model=model,
+        freezing_level_m=freezing_level,
+        freezing_level_source=source,
+        bands=bands,
+        quality=quality,
+        rain_risk=rain_risk,
+        notes=notes,
+    )
+
+
+def _daytime_stats(
+    hourly: dict[str, list[Any]],
+    times: list[str],
+    day: date,
+    hour_start: int,
+    hour_end: int,
+    elevation_m: float,
+) -> BandStats:
+    idxs = _daytime_indices(times, day, hour_start, hour_end)
+    if not idxs or not hourly:
+        return BandStats(elevation_m=elevation_m)
+
+    temps = _pick(hourly.get("temperature_2m"), idxs)
+    tws = _pick(hourly.get("wet_bulb_temperature_2m"), idxs)
+    precips = _pick(hourly.get("precipitation"), idxs)
+    rains = _pick(hourly.get("rain"), idxs)
+    snows = _pick(hourly.get("snowfall"), idxs)
+
+    rain_raw = 0.0
+    rain_filt = 0.0
+    precip_sum = 0.0
+    snow_sum = 0.0
+    n = 0
+    for i, idx in enumerate(idxs):
+        t = temps[i] if i < len(temps) else None
+        tw = tws[i] if i < len(tws) else None
+        precip = precips[i] if i < len(precips) else None
+        rain = rains[i] if i < len(rains) else None
+        snow = snows[i] if i < len(snows) else None
+        if t is None and tw is None and precip is None:
+            continue
+        n += 1
+        precip_sum += float(precip or 0.0)
+        snow_sum += float(snow or 0.0)
+        rain_raw += float(rain or 0.0)
+        rain_filt += filtered_rain_mm(rain, precip, tw, t)
+
+    return BandStats(
+        elevation_m=elevation_m,
+        t_mean=_mean(temps),
+        t_max=_max(temps),
+        tw_mean=_mean(tws),
+        tw_max=_max(tws),
+        precip_mm=round(precip_sum, 2) if n else None,
+        rain_mm_raw=round(rain_raw, 2) if n else None,
+        rain_mm=round(rain_filt, 2) if n else None,
+        snowfall_cm=round(snow_sum, 2) if n else None,
+        hours=n,
+    )
+
+
+def _median_band(bands: list[BandStats], elevation_m: float) -> BandStats:
+    def med(attr: str) -> float | None:
+        values = [getattr(band, attr) for band in bands if getattr(band, attr) is not None]
+        return float(median(values)) if values else None
+
+    hours = max((band.hours for band in bands), default=0)
+    return BandStats(
+        elevation_m=elevation_m,
+        t_mean=med("t_mean"),
+        t_max=med("t_max"),
+        tw_mean=med("tw_mean"),
+        tw_max=med("tw_max"),
+        precip_mm=med("precip_mm"),
+        rain_mm_raw=med("rain_mm_raw"),
+        rain_mm=med("rain_mm"),
+        snowfall_cm=med("snowfall_cm"),
+        hours=hours,
+    )
+
+
+def _band_rain_risk(band: BandStats) -> bool:
+    rain = band.rain_mm or 0.0
+    precip = band.precip_mm or 0.0
+    tw_max = band.tw_max
+    tw_mean = band.tw_mean
+    t_max = band.t_max
+    if rain >= 0.4 and (
+        (tw_max is not None and tw_max >= -1.0) or (t_max is not None and t_max >= 0.5)
+    ):
+        return True
+    if precip >= 0.4 and tw_mean is not None and tw_mean >= 0.2:
+        return True
+    if precip >= 0.5 and t_max is not None and t_max >= 1.5 and (tw_mean or -9) >= -0.5:
+        return True
+    return False
+
+
+def _base_is_wet(
+    base: BandStats, freezing_level_m: float | None, resort: Resort
+) -> bool:
+    if base.quality in {"wet_snow", "rain_mix"}:
+        return True
+    if base.t_mean is not None and base.t_mean >= 0.3:
+        return True
+    if base.tw_mean is not None and base.tw_mean >= -0.8:
+        return True
+    if freezing_level_m is not None and freezing_level_m >= resort.base_m + 40:
+        if base.t_mean is None or base.t_mean >= -1.0:
+            return True
+    return False
+
+
+def _freezing_between_base_and_mid(
+    freezing_level_m: float | None, resort: Resort
+) -> bool:
+    if freezing_level_m is None:
+        return False
+    return resort.base_m + 40 <= freezing_level_m <= resort.mid_m + 40
+
+
+def _reasons(
+    bands: dict[str, BandStats],
+    freezing_level_m: float | None,
+    resort: Resort,
+    quality: str,
+    model_days: list[ModelDay],
+) -> list[str]:
+    mid, base, top = bands["mid"], bands["base"], bands["top"]
+    reasons = [
+        f"综合判断为{QUALITY_ZH[quality]}。{QUALITY_HINT[quality]}",
+        (
+            f"山腰日间气温 {_fmt_temp(mid.t_mean)}，湿球 {_fmt_temp(mid.tw_mean)}；"
+            f"山顶气温 {_fmt_temp(top.t_mean)}，湿球 {_fmt_temp(top.tw_mean)}；"
+            f"山脚气温 {_fmt_temp(base.t_mean)}，湿球 {_fmt_temp(base.tw_mean)}。"
+        ),
+    ]
+    if freezing_level_m is None:
+        reasons.append("冻结高度缺失。")
+    else:
+        reasons.append(
+            f"冻结高度约 {freezing_level_m:.0f} m"
+            f"（山脚 {resort.base_m:.0f} / 山腰 {resort.mid_m:.0f} / 山顶 {resort.top_m:.0f} m）。"
+        )
+    reasons.append(
+        f"日间降水中位数：山脚 {_fmt_mm(base.precip_mm)}，山腰 {_fmt_mm(mid.precip_mm)}，"
+        f"山顶 {_fmt_mm(top.precip_mm)}；过滤后降雨：山脚 {_fmt_mm(base.rain_mm)}，"
+        f"山腰 {_fmt_mm(mid.rain_mm)}，山顶 {_fmt_mm(top.rain_mm)}。"
+    )
+    votes = ", ".join(
+        f"{MODEL_LABELS.get(md.model, md.model)}={QUALITY_ZH[md.quality]}"
+        for md in model_days
+    )
+    reasons.append(f"分模式结果：{votes}。")
+    reasons.append("未使用 Open-Meteo 雪水比；该字段接近固定 7:1，不能区分干粉与湿雪。")
+    return reasons
+
+
+def _daytime_indices(
+    times: list[str], day: date, hour_start: int, hour_end: int
+) -> list[int]:
+    prefix = day.isoformat()
+    idxs = []
+    for i, stamp in enumerate(times):
+        if not stamp.startswith(prefix):
+            continue
+        hour = int(stamp[11:13])
+        if hour_start <= hour <= hour_end:
+            idxs.append(i)
+    return idxs
+
+
+def _daytime_values(
+    values: list[Any],
+    times: list[str],
+    day: date,
+    hour_start: int,
+    hour_end: int,
+) -> list[float]:
+    out = []
+    for idx in _daytime_indices(times, day, hour_start, hour_end):
+        if idx < len(values) and values[idx] is not None:
+            out.append(float(values[idx]))
+    return out
+
+
+def _pick(values: list[Any] | None, idxs: Iterable[int]) -> list[float | None]:
+    if not values:
+        return [None for _ in idxs]
+    out: list[float | None] = []
+    for idx in idxs:
+        if idx >= len(values) or values[idx] is None:
+            out.append(None)
+        else:
+            out.append(float(values[idx]))
+    return out
+
+
+def _mean(values: list[float | None]) -> float | None:
+    nums = [v for v in values if v is not None]
+    if not nums:
+        return None
+    return sum(nums) / len(nums)
+
+
+def _max(values: list[float | None]) -> float | None:
+    nums = [v for v in values if v is not None]
+    return max(nums) if nums else None
+
+
+def _date_range(start: date, end: date) -> list[date]:
+    if end < start:
+        raise ValueError("end date is before start date")
+    days = []
+    current = start
+    while current <= end:
+        days.append(current)
+        current = date.fromordinal(current.toordinal() + 1)
+    return days
+
+
+def _majority_quality(votes: list[str]) -> str | None:
+    if not votes:
+        return None
+    ranked = sorted(
+        set(votes),
+        key=lambda label: (-votes.count(label), QUALITY_ORDER.index(label)),
+    )
+    top = ranked[0]
+    if len(ranked) > 1 and votes.count(ranked[0]) == votes.count(ranked[1]):
+        # Tie: prefer the wetter call so rain/wet snow is not hidden.
+        tied = [label for label in ranked if votes.count(label) == votes.count(top)]
+        return max(tied, key=lambda label: QUALITY_ORDER.index(label))
+    return top
+
+
+def _fmt_temp(value: float | None) -> str:
+    return "—" if value is None else f"{value:.1f}°C"
+
+
+def _fmt_mm(value: float | None) -> str:
+    return "—" if value is None else f"{value:.1f} mm"
+
+
+def parse_iso_date(value: str) -> date:
+    return datetime.strptime(value, "%Y-%m-%d").date()
