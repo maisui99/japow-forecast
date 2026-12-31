@@ -3,7 +3,7 @@
   "end": "2027-01-09",
   "data_ok": true,
   "fetch_errors": [],
-  "fetched_at": "2026-12-31 12:40 JST",
+  "fetched_at": "2026-12-31 12:42 JST",
   "resorts": {
     "nozawa": {
       "2027-01-01": {
@@ -1280,6 +1280,262 @@
           "Daytime mid temperature -4.7°C, wet-bulb -6.2°C; top -7.6°C, wet-bulb -8.9°C; base -1.7°C, wet-bulb -3.4°C.",
           "Freezing level about 368 m (base 780 / mid 1221 / top 1661 m).",
           "Median daytime precipitation: base 1.1 mm, mid 1.4 mm, top 1.4 mm; filtered rain: base 0.0 mm, mid 0.0 mm, top 0.0 mm.",
+          "Model calls: Best Match=Dry powder, ECMWF IFS=Dry powder, GFS=Dry powder, JMA=Dry powder.",
+          "Open-Meteo snow-to-liquid ratio is not used; it stays near 7:1 and cannot separate dry powder from wet snow."
+        ]
+      }
+    },
+    "appi": {
+      "2027-01-01": {
+        "quality": "upper_dry_base_wet",
+        "quality_label": "Dry above, wet below",
+        "agreement": "4/4",
+        "freezing_level_m": 266.65019011406844,
+        "reasons": [
+          "Consensus: Dry above, wet below. The upper mountain is still cold while the base is near or above freezing. Mid-mountain can be dry while the base is wet snow or mixed.",
+          "Daytime mid temperature -5.6°C, wet-bulb -6.5°C; top -7.9°C, wet-bulb -8.8°C; base -3.2°C, wet-bulb -4.1°C.",
+          "Freezing level about 267 m (base 620 / mid 974 / top 1328 m).",
+          "Median daytime precipitation: base 6.7 mm, mid 10.0 mm, top 10.0 mm; filtered rain: base 0.5 mm, mid 0.0 mm, top 0.0 mm.",
+          "Model calls: Best Match=Dry above, wet below, ECMWF IFS=Dry above, wet below, GFS=Dry above, wet below, JMA=Dry above, wet below.",
+          "Open-Meteo snow-to-liquid ratio is not used; it stays near 7:1 and cannot separate dry powder from wet snow."
+        ]
+      },
+      "2027-01-02": {
+        "quality": "dry_powder",
+        "quality_label": "Dry powder",
+        "agreement": "4/4",
+        "freezing_level_m": -307.2271428571431,
+        "reasons": [
+          "Consensus: Dry powder. Mid and top are well below freezing, the freezing level is below the base, and precipitation is mostly snow.",
+          "Daytime mid temperature -11.0°C, wet-bulb -12.2°C; top -13.3°C, wet-bulb -14.4°C; base -8.3°C, wet-bulb -9.7°C.",
+          "Freezing level about -307 m (base 620 / mid 974 / top 1328 m).",
+          "Median daytime precipitation: base 4.1 mm, mid 7.2 mm, top 7.2 mm; filtered rain: base 0.0 mm, mid 0.0 mm, top 0.0 mm.",
+          "Model calls: Best Match=Dry powder, ECMWF IFS=Dry powder, GFS=Dry powder, JMA=Dry powder.",
+          "Open-Meteo snow-to-liquid ratio is not used; it stays near 7:1 and cannot separate dry powder from wet snow."
+        ]
+      },
+      "2027-01-03": {
+        "quality": "dry_powder",
+        "quality_label": "Dry powder",
+        "agreement": "4/4",
+        "freezing_level_m": -290.2116820377694,
+        "reasons": [
+          "Consensus: Dry powder. Mid and top are well below freezing, the freezing level is below the base, and precipitation is mostly snow.",
+          "Daytime mid temperature -10.1°C, wet-bulb -11.1°C; top -12.4°C, wet-bulb -13.3°C; base -7.0°C, wet-bulb -8.7°C.",
+          "Freezing level about -290 m (base 620 / mid 974 / top 1328 m).",
+          "Median daytime precipitation: base 1.6 mm, mid 2.5 mm, top 2.5 mm; filtered rain: base 0.0 mm, mid 0.0 mm, top 0.0 mm.",
+          "Model calls: Best Match=Dry powder, ECMWF IFS=Dry powder, GFS=Dry powder, JMA=Dry powder.",
+          "Open-Meteo snow-to-liquid ratio is not used; it stays near 7:1 and cannot separate dry powder from wet snow."
+        ]
+      },
+      "2027-01-04": {
+        "quality": "dry_powder",
+        "quality_label": "Dry powder",
+        "agreement": "4/4",
+        "freezing_level_m": 102.53291536050153,
+        "reasons": [
+          "Consensus: Dry powder. Mid and top are well below freezing, the freezing level is below the base, and precipitation is mostly snow.",
+          "Daytime mid temperature -7.9°C, wet-bulb -9.4°C; top -10.2°C, wet-bulb -11.6°C; base -4.9°C, wet-bulb -6.9°C.",
+          "Freezing level about 103 m (base 620 / mid 974 / top 1328 m).",
+          "Median daytime precipitation: base 0.9 mm, mid 1.0 mm, top 1.0 mm; filtered rain: base 0.0 mm, mid 0.0 mm, top 0.0 mm.",
+          "Model calls: Best Match=Dry powder, ECMWF IFS=Dry powder, GFS=Dry powder, JMA=Dry powder.",
+          "Open-Meteo snow-to-liquid ratio is not used; it stays near 7:1 and cannot separate dry powder from wet snow."
+        ]
+      },
+      "2027-01-05": {
+        "quality": "dry_powder",
+        "quality_label": "Dry powder",
+        "agreement": "4/4",
+        "freezing_level_m": 73.43373493975912,
+        "reasons": [
+          "Consensus: Dry powder. Mid and top are well below freezing, the freezing level is below the base, and precipitation is mostly snow.",
+          "Daytime mid temperature -8.6°C, wet-bulb -10.1°C; top -10.9°C, wet-bulb -12.3°C; base -5.6°C, wet-bulb -7.5°C.",
+          "Freezing level about 73 m (base 620 / mid 974 / top 1328 m).",
+          "Median daytime precipitation: base 1.1 mm, mid 1.4 mm, top 1.4 mm; filtered rain: base 0.0 mm, mid 0.0 mm, top 0.0 mm.",
+          "Model calls: Best Match=Dry powder, ECMWF IFS=Dry powder, GFS=Dry powder, JMA=Dry powder.",
+          "Open-Meteo snow-to-liquid ratio is not used; it stays near 7:1 and cannot separate dry powder from wet snow."
+        ]
+      },
+      "2027-01-06": {
+        "quality": "dry_powder",
+        "quality_label": "Dry powder",
+        "agreement": "4/4",
+        "freezing_level_m": -69.442616529573,
+        "reasons": [
+          "Consensus: Dry powder. Mid and top are well below freezing, the freezing level is below the base, and precipitation is mostly snow.",
+          "Daytime mid temperature -8.6°C, wet-bulb -10.3°C; top -10.9°C, wet-bulb -12.5°C; base -5.6°C, wet-bulb -7.6°C.",
+          "Freezing level about -69 m (base 620 / mid 974 / top 1328 m).",
+          "Median daytime precipitation: base 0.7 mm, mid 0.7 mm, top 0.7 mm; filtered rain: base 0.0 mm, mid 0.0 mm, top 0.0 mm.",
+          "Model calls: Best Match=Dry powder, ECMWF IFS=Dry powder, GFS=Dry powder, JMA=Dry powder.",
+          "Open-Meteo snow-to-liquid ratio is not used; it stays near 7:1 and cannot separate dry powder from wet snow."
+        ]
+      },
+      "2027-01-07": {
+        "quality": "dry_powder",
+        "quality_label": "Dry powder",
+        "agreement": "4/4",
+        "freezing_level_m": -227.43381642512082,
+        "reasons": [
+          "Consensus: Dry powder. Mid and top are well below freezing, the freezing level is below the base, and precipitation is mostly snow.",
+          "Daytime mid temperature -9.8°C, wet-bulb -11.3°C; top -12.1°C, wet-bulb -13.5°C; base -7.2°C, wet-bulb -9.0°C.",
+          "Freezing level about -227 m (base 620 / mid 974 / top 1328 m).",
+          "Median daytime precipitation: base 1.7 mm, mid 1.4 mm, top 1.4 mm; filtered rain: base 0.0 mm, mid 0.0 mm, top 0.0 mm.",
+          "Model calls: Best Match=Dry powder, ECMWF IFS=Dry powder, GFS=Dry powder, JMA=Dry powder.",
+          "Open-Meteo snow-to-liquid ratio is not used; it stays near 7:1 and cannot separate dry powder from wet snow."
+        ]
+      },
+      "2027-01-08": {
+        "quality": "dry_powder",
+        "quality_label": "Dry powder",
+        "agreement": "4/4",
+        "freezing_level_m": 184.2625482625483,
+        "reasons": [
+          "Consensus: Dry powder. Mid and top are well below freezing, the freezing level is below the base, and precipitation is mostly snow.",
+          "Daytime mid temperature -6.5°C, wet-bulb -7.7°C; top -8.8°C, wet-bulb -9.9°C; base -3.6°C, wet-bulb -5.6°C.",
+          "Freezing level about 184 m (base 620 / mid 974 / top 1328 m).",
+          "Median daytime precipitation: base 0.5 mm, mid 0.5 mm, top 0.5 mm; filtered rain: base 0.0 mm, mid 0.0 mm, top 0.0 mm.",
+          "Model calls: Best Match=Dry powder, ECMWF IFS=Dry powder, GFS=Dry powder, JMA=Dry powder.",
+          "Open-Meteo snow-to-liquid ratio is not used; it stays near 7:1 and cannot separate dry powder from wet snow."
+        ]
+      },
+      "2027-01-09": {
+        "quality": "dry_powder",
+        "quality_label": "Dry powder",
+        "agreement": "4/4",
+        "freezing_level_m": 100.0,
+        "reasons": [
+          "Consensus: Dry powder. Mid and top are well below freezing, the freezing level is below the base, and precipitation is mostly snow.",
+          "Daytime mid temperature -6.9°C, wet-bulb -7.9°C; top -9.2°C, wet-bulb -10.2°C; base -4.1°C, wet-bulb -5.6°C.",
+          "Freezing level about 100 m (base 620 / mid 974 / top 1328 m).",
+          "Median daytime precipitation: base 1.0 mm, mid 1.4 mm, top 1.4 mm; filtered rain: base 0.0 mm, mid 0.0 mm, top 0.0 mm.",
+          "Model calls: Best Match=Dry powder, ECMWF IFS=Dry powder, GFS=Dry powder, JMA=Dry powder.",
+          "Open-Meteo snow-to-liquid ratio is not used; it stays near 7:1 and cannot separate dry powder from wet snow."
+        ]
+      }
+    },
+    "shiga": {
+      "2027-01-01": {
+        "quality": "dry_powder",
+        "quality_label": "Dry powder",
+        "agreement": "4/4",
+        "freezing_level_m": 724.3859287859287,
+        "reasons": [
+          "Consensus: Dry powder. Mid and top are well below freezing, the freezing level is below the base, and precipitation is mostly snow.",
+          "Daytime mid temperature -7.7°C, wet-bulb -8.6°C; top -10.9°C, wet-bulb -11.7°C; base -4.8°C, wet-bulb -5.4°C.",
+          "Freezing level about 724 m (base 1330 / mid 1818 / top 2307 m).",
+          "Median daytime precipitation: base 21.4 mm, mid 19.8 mm, top 19.8 mm; filtered rain: base 0.0 mm, mid 0.0 mm, top 0.0 mm.",
+          "Model calls: Best Match=Dry powder, ECMWF IFS=Dry powder, GFS=Dry powder, JMA=Dry powder.",
+          "Open-Meteo snow-to-liquid ratio is not used; it stays near 7:1 and cannot separate dry powder from wet snow."
+        ]
+      },
+      "2027-01-02": {
+        "quality": "dry_powder",
+        "quality_label": "Dry powder",
+        "agreement": "4/4",
+        "freezing_level_m": 561.3164835164836,
+        "reasons": [
+          "Consensus: Dry powder. Mid and top are well below freezing, the freezing level is below the base, and precipitation is mostly snow.",
+          "Daytime mid temperature -10.7°C, wet-bulb -11.7°C; top -13.9°C, wet-bulb -14.8°C; base -7.2°C, wet-bulb -8.0°C.",
+          "Freezing level about 561 m (base 1330 / mid 1818 / top 2307 m).",
+          "Median daytime precipitation: base 8.1 mm, mid 7.6 mm, top 7.6 mm; filtered rain: base 0.0 mm, mid 0.0 mm, top 0.0 mm.",
+          "Model calls: Best Match=Dry powder, ECMWF IFS=Dry powder, GFS=Dry powder, JMA=Dry powder.",
+          "Open-Meteo snow-to-liquid ratio is not used; it stays near 7:1 and cannot separate dry powder from wet snow."
+        ]
+      },
+      "2027-01-03": {
+        "quality": "dry_powder",
+        "quality_label": "Dry powder",
+        "agreement": "4/4",
+        "freezing_level_m": 460.41946643987757,
+        "reasons": [
+          "Consensus: Dry powder. Mid and top are well below freezing, the freezing level is below the base, and precipitation is mostly snow.",
+          "Daytime mid temperature -11.5°C, wet-bulb -12.4°C; top -14.7°C, wet-bulb -15.6°C; base -6.7°C, wet-bulb -8.3°C.",
+          "Freezing level about 460 m (base 1330 / mid 1818 / top 2307 m).",
+          "Median daytime precipitation: base 4.5 mm, mid 1.4 mm, top 1.4 mm; filtered rain: base 0.0 mm, mid 0.0 mm, top 0.0 mm.",
+          "Model calls: Best Match=Dry powder, ECMWF IFS=Dry powder, GFS=Dry powder, JMA=Dry powder.",
+          "Open-Meteo snow-to-liquid ratio is not used; it stays near 7:1 and cannot separate dry powder from wet snow."
+        ]
+      },
+      "2027-01-04": {
+        "quality": "dry_powder",
+        "quality_label": "Dry powder",
+        "agreement": "4/4",
+        "freezing_level_m": 694.2944139905456,
+        "reasons": [
+          "Consensus: Dry powder. Mid and top are well below freezing, the freezing level is below the base, and precipitation is mostly snow.",
+          "Daytime mid temperature -8.4°C, wet-bulb -10.0°C; top -11.6°C, wet-bulb -13.1°C; base -4.9°C, wet-bulb -7.0°C.",
+          "Freezing level about 694 m (base 1330 / mid 1818 / top 2307 m).",
+          "Median daytime precipitation: base 0.6 mm, mid 0.1 mm, top 0.1 mm; filtered rain: base 0.0 mm, mid 0.0 mm, top 0.0 mm.",
+          "Model calls: Best Match=Dry powder, ECMWF IFS=Dry powder, GFS=Dry powder, JMA=Dry powder.",
+          "Open-Meteo snow-to-liquid ratio is not used; it stays near 7:1 and cannot separate dry powder from wet snow."
+        ]
+      },
+      "2027-01-05": {
+        "quality": "dry_powder",
+        "quality_label": "Dry powder",
+        "agreement": "4/4",
+        "freezing_level_m": 824.9947774296064,
+        "reasons": [
+          "Consensus: Dry powder. Mid and top are well below freezing, the freezing level is below the base, and precipitation is mostly snow.",
+          "Daytime mid temperature -9.0°C, wet-bulb -9.9°C; top -12.2°C, wet-bulb -12.9°C; base -4.4°C, wet-bulb -6.0°C.",
+          "Freezing level about 825 m (base 1330 / mid 1818 / top 2307 m).",
+          "Median daytime precipitation: base 3.7 mm, mid 2.2 mm, top 2.2 mm; filtered rain: base 0.0 mm, mid 0.0 mm, top 0.0 mm.",
+          "Model calls: Best Match=Dry powder, ECMWF IFS=Dry powder, GFS=Dry powder, JMA=Dry powder.",
+          "Open-Meteo snow-to-liquid ratio is not used; it stays near 7:1 and cannot separate dry powder from wet snow."
+        ]
+      },
+      "2027-01-06": {
+        "quality": "dry_powder",
+        "quality_label": "Dry powder",
+        "agreement": "4/4",
+        "freezing_level_m": 788.4304306499964,
+        "reasons": [
+          "Consensus: Dry powder. Mid and top are well below freezing, the freezing level is below the base, and precipitation is mostly snow.",
+          "Daytime mid temperature -8.5°C, wet-bulb -9.7°C; top -11.7°C, wet-bulb -12.6°C; base -4.2°C, wet-bulb -6.5°C.",
+          "Freezing level about 788 m (base 1330 / mid 1818 / top 2307 m).",
+          "Median daytime precipitation: base 0.3 mm, mid 0.4 mm, top 0.4 mm; filtered rain: base 0.0 mm, mid 0.0 mm, top 0.0 mm.",
+          "Model calls: Best Match=Dry powder, ECMWF IFS=Dry powder, GFS=Dry powder, JMA=Dry powder.",
+          "Open-Meteo snow-to-liquid ratio is not used; it stays near 7:1 and cannot separate dry powder from wet snow."
+        ]
+      },
+      "2027-01-07": {
+        "quality": "dry_powder",
+        "quality_label": "Dry powder",
+        "agreement": "4/4",
+        "freezing_level_m": 265.0,
+        "reasons": [
+          "Consensus: Dry powder. Mid and top are well below freezing, the freezing level is below the base, and precipitation is mostly snow.",
+          "Daytime mid temperature -12.0°C, wet-bulb -12.9°C; top -15.2°C, wet-bulb -16.0°C; base -8.8°C, wet-bulb -9.8°C.",
+          "Freezing level about 265 m (base 1330 / mid 1818 / top 2307 m).",
+          "Median daytime precipitation: base 4.1 mm, mid 3.1 mm, top 3.1 mm; filtered rain: base 0.0 mm, mid 0.0 mm, top 0.0 mm.",
+          "Model calls: Best Match=Dry powder, ECMWF IFS=Dry powder, GFS=Dry powder, JMA=Dry powder.",
+          "Open-Meteo snow-to-liquid ratio is not used; it stays near 7:1 and cannot separate dry powder from wet snow."
+        ]
+      },
+      "2027-01-08": {
+        "quality": "dry_powder",
+        "quality_label": "Dry powder",
+        "agreement": "4/4",
+        "freezing_level_m": 620.0,
+        "reasons": [
+          "Consensus: Dry powder. Mid and top are well below freezing, the freezing level is below the base, and precipitation is mostly snow.",
+          "Daytime mid temperature -7.0°C, wet-bulb -9.5°C; top -10.2°C, wet-bulb -12.2°C; base -5.1°C, wet-bulb -7.1°C.",
+          "Freezing level about 620 m (base 1330 / mid 1818 / top 2307 m).",
+          "Median daytime precipitation: base 0.0 mm, mid 0.0 mm, top 0.0 mm; filtered rain: base 0.0 mm, mid 0.0 mm, top 0.0 mm.",
+          "Model calls: Best Match=Dry powder, ECMWF IFS=Dry powder, GFS=Dry powder, JMA=Dry powder.",
+          "Open-Meteo snow-to-liquid ratio is not used; it stays near 7:1 and cannot separate dry powder from wet snow."
+        ]
+      },
+      "2027-01-09": {
+        "quality": "dry_powder",
+        "quality_label": "Dry powder",
+        "agreement": "4/4",
+        "freezing_level_m": 574.7649402390439,
+        "reasons": [
+          "Consensus: Dry powder. Mid and top are well below freezing, the freezing level is below the base, and precipitation is mostly snow.",
+          "Daytime mid temperature -7.1°C, wet-bulb -8.5°C; top -10.3°C, wet-bulb -11.5°C; base -4.3°C, wet-bulb -5.9°C.",
+          "Freezing level about 575 m (base 1330 / mid 1818 / top 2307 m).",
+          "Median daytime precipitation: base 1.1 mm, mid 0.7 mm, top 0.7 mm; filtered rain: base 0.0 mm, mid 0.0 mm, top 0.0 mm.",
           "Model calls: Best Match=Dry powder, ECMWF IFS=Dry powder, GFS=Dry powder, JMA=Dry powder.",
           "Open-Meteo snow-to-liquid ratio is not used; it stays near 7:1 and cannot separate dry powder from wet snow."
         ]

@@ -58,7 +58,7 @@ def render_html(
 <title>Japan snow-quality forecast {report.start.isoformat()} – {report.end.isoformat()}</title>
 <meta name="description" content="Snow-quality forecast for Japanese ski resorts: dry powder, medium powder, dry above and wet below, wet snow, and rain or mixed. Data from Open-Meteo multi-model forecasts.">
 <meta property="og:title" content="Japan snow-quality forecast {report.start.isoformat()} – {report.end.isoformat()}">
-<meta property="og:description" content="Multi-model snow-quality forecast for 10 Japanese ski resorts, with freezing level, temperature, wet-bulb, and precipitation.">
+<meta property="og:description" content="Multi-model snow-quality forecast for {len(config.resorts)} Japanese ski resorts, with freezing level, temperature, wet-bulb, and precipitation.">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary">
 <style>

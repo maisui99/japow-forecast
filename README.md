@@ -4,7 +4,7 @@ Snow-quality forecast for Japanese ski resorts. The tool reads multi-model forec
 
 ## What it does
 
-- Covers 10 resorts by default: Nozawa Onsen, Niseko, Myoko Akakura, Lotte Arai, Kagura, Geto Kogen, Hakkoda, Kiroro, Hakuba Happo-One, and Zao Onsen.
+- Covers 12 resorts by default: Nozawa Onsen, Niseko, Myoko Akakura, Lotte Arai, Kagura, Geto Kogen, Hakkoda, Kiroro, Hakuba Happo-One, Zao Onsen, Appi Kogen, and Shiga Kogen. Shiga Kogen is one forecast point for an interconnected area; the coordinates are Ichinose, and the elevations span the resort-wide low and high points.
 - Requests three elevations for each resort: base, mid, and top. Coordinates and elevations live in [`resorts.json`](resorts.json) and can be edited.
 - Compares Best Match, ECMWF IFS, GFS, and JMA.
 - Writes a single HTML file with no external JavaScript or CSS.

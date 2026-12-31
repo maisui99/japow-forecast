@@ -121,6 +121,28 @@
       "mid_m": 1221,
       "top_m": 1661,
       "source": "Zao Onsen 780–1661 m; mid station about 1221 m."
+    },
+    {
+      "id": "appi",
+      "name_en": "Appi Kogen",
+      "region": "Iwate",
+      "lat": 39.994,
+      "lon": 140.964,
+      "base_m": 620,
+      "mid_m": 974,
+      "top_m": 1328,
+      "source": "Japanese Wikipedia and SURF&SNOW: base 620 m, top 1328 m, coordinates 39.99444, 140.96417. Mid is the midpoint. English Wikipedia cites a 500 m base from another directory; this file uses the 620 m figure."
+    },
+    {
+      "id": "shiga",
+      "name_en": "Shiga Kogen",
+      "region": "Nagano",
+      "lat": 36.737,
+      "lon": 138.521,
+      "base_m": 1330,
+      "mid_m": 1818,
+      "top_m": 2307,
+      "source": "Shiga Kogen is an interconnected area. Japanese Wikipedia gives 1330–2305 m for the whole area; Yokoteyama is listed at 2307 m. Coordinates are Ichinose Family, 36.73667, 138.52083. One forecast point cannot represent every sub-area. Mid is the midpoint of 1330 and 2307."
     }
   ]
 }

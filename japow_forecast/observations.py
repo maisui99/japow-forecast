@@ -72,4 +72,16 @@ OBSERVATIONS = {
         "status": "Fully open",
         "url": "https://surfsnow.jp/close/",
     },
+    "appi": {
+        "depth": "Pages disagree: weather history lists 150 cm on 31 Dec; the open/close list lists 75 cm",
+        "quality": "Not listed on 31 Dec",
+        "status": "Partly open",
+        "url": "https://surfsnow.jp/guide/htm/r0226we.htm",
+    },
+    "shiga": {
+        "depth": "Ichinose Family 50 cm on the official page updated 30 Dec; Yokoteyama 25 cm on SURF&SNOW for 31 Dec",
+        "quality": "Not listed",
+        "status": "Ichinose Family partly open on the official page; SURF&SNOW lists the central area as not yet open and Yokoteyama as partly open",
+        "url": "https://shigakogen-ski.or.jp/lift/ichinosefamily/",
+    },
 }
