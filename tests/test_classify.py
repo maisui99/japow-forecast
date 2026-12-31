@@ -3,13 +3,16 @@ from datetime import date
 
 from japow_forecast.classify import (
     BandStats,
+    apply_fresh_snow,
     classify_band,
     classify_from_bands,
+    classify_resort_day,
     estimate_freezing_level,
     filtered_rain_mm,
+    fresh_snow_mm,
     plausible_model_freezing_level,
 )
-from japow_forecast.resorts import Resort
+from japow_forecast.resorts import Resort, load_config
 
 
 def _resort() -> Resort:
@@ -113,6 +116,108 @@ class ClassifyTests(unittest.TestCase):
         colder_snow.snowfall_cm = 20.0
         self.assertEqual(classify_band(cold), classify_band(colder_snow))
         self.assertEqual(classify_band(cold), "dry_powder")
+
+    def test_little_new_snow_is_not_powder(self):
+        self.assertEqual(apply_fresh_snow("dry_powder", 0.1), "cold_dry")
+        self.assertEqual(apply_fresh_snow("medium_powder", 1.4), "dry_snow")
+        self.assertEqual(apply_fresh_snow("dry_powder", 3.0), "dry_powder")
+        self.assertEqual(apply_fresh_snow("dry_powder", None), "cold_dry")
+        self.assertEqual(apply_fresh_snow("wet_snow", 0.1), "wet_snow")
+
+    def test_fresh_snow_window_sums_previous_evening_through_16(self):
+        times = []
+        precip = []
+        for hour in range(24):
+            times.append(f"2027-01-07T{hour:02d}:00")
+            precip.append(0.0)
+        for hour in range(17):
+            times.append(f"2027-01-08T{hour:02d}:00")
+            precip.append(0.1 if hour == 16 else 0.0)
+        total, hours = fresh_snow_mm(precip, times, date(2027, 1, 8), 16)
+        self.assertEqual(hours, 24)
+        self.assertEqual(total, 0.1)
+
+
+def _hourly(times, temp, precip):
+    return {
+        "temperature_2m": [temp] * len(times),
+        "wet_bulb_temperature_2m": [temp - 1.5] * len(times),
+        "precipitation": [precip] * len(times),
+        "rain": [0.0] * len(times),
+        "snowfall": [precip * 0.7] * len(times),
+        "freezing_level_height": [None] * len(times),
+    }
+
+
+def _series(times, temps, precip, copies=None):
+    copies = copies or {}
+    series = {}
+    for band, temp in temps.items():
+        series[band] = {}
+        for model, model_temp in (
+            ("best_match", temps[band] - 0.2),
+            ("ecmwf_ifs", temps[band]),
+            ("gfs_seamless", temps[band] - 0.4),
+            ("jma_seamless", temps[band] + 0.3),
+        ):
+            source = copies.get(model, model)
+            source_temp = {
+                "best_match": temps[band] - 0.2,
+                "ecmwf_ifs": temps[band],
+                "gfs_seamless": temps[band] - 0.4,
+                "jma_seamless": temps[band] + 0.3,
+            }[source]
+            series[band][model] = _hourly(times, source_temp, precip)
+    return series
+
+
+class ResortDayTests(unittest.TestCase):
+    def setUp(self):
+        self.config = load_config()
+        self.resort = next(item for item in self.config.resorts if item.id == "zao")
+        self.times = [
+            f"2027-01-{day:02d}T{hour:02d}:00"
+            for day in (7, 8)
+            for hour in range(24)
+        ]
+        self.temps = {"base": -4.0, "mid": -8.0, "top": -11.0}
+
+    def test_copied_best_match_is_not_an_independent_vote(self):
+        series = _series(self.times, self.temps, 0.4, copies={"best_match": "ecmwf_ifs"})
+        result = classify_resort_day(
+            self.config, self.resort, series, self.times, date(2027, 1, 8)
+        )
+        self.assertEqual(result.duplicate_of, "ecmwf_ifs")
+        self.assertEqual(result.models_used, 3)
+        self.assertTrue(result.agreement.endswith("/3"))
+        best = next(item for item in result.model_days if item.model == "best_match")
+        self.assertFalse(best.counted)
+
+    def test_independent_best_match_still_counts(self):
+        series = _series(self.times, self.temps, 0.4)
+        result = classify_resort_day(
+            self.config, self.resort, series, self.times, date(2027, 1, 8)
+        )
+        self.assertIsNone(result.duplicate_of)
+        self.assertEqual(result.models_used, 4)
+        self.assertTrue(result.agreement.endswith("/4"))
+
+    def test_cold_day_with_trace_snow_is_cold_dry(self):
+        series = _series(self.times, self.temps, 0.1 / 24)
+        result = classify_resort_day(
+            self.config, self.resort, series, self.times, date(2027, 1, 8)
+        )
+        self.assertEqual(result.quality, "cold_dry")
+        self.assertIsNotNone(result.fresh_snow_mm)
+        self.assertLess(result.fresh_snow_mm, 3.0)
+
+    def test_cold_day_with_enough_snow_stays_dry_powder(self):
+        series = _series(self.times, self.temps, 0.4)
+        result = classify_resort_day(
+            self.config, self.resort, series, self.times, date(2027, 1, 8)
+        )
+        self.assertEqual(result.quality, "dry_powder")
+        self.assertGreaterEqual(result.fresh_snow_mm, 3.0)
 
 
 class DateWindowTests(unittest.TestCase):

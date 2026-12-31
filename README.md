@@ -1,6 +1,6 @@
 # japow-forecast
 
-Snow-quality forecast for Japanese ski resorts. The tool reads multi-model forecasts from [Open-Meteo](https://open-meteo.com/), checks base, mid-mountain, and top elevations, and classifies each day as dry powder, medium powder, dry above and wet below, wet snow, or rain or mixed. It writes a self-contained English HTML report that opens locally.
+Snow-quality forecast for Japanese ski resorts. The tool reads multi-model forecasts from [Open-Meteo](https://open-meteo.com/), checks base, mid-mountain, and top elevations, and classifies each day as dry powder, medium powder, cold dry snow, dry snow, dry above and wet below, wet snow, or rain or mixed. Powder labels require new snow. It writes a self-contained English HTML report that opens locally.
 
 ## What it does
 
@@ -61,12 +61,15 @@ Classification uses only daytime skiing hours, default 08:00–16:00 Japan time.
 1. Base, mid, and top air temperature and wet-bulb temperature
 2. Freezing level relative to those three elevations
 3. Precipitation, and a filtered rain signal
-4. Whether ECMWF, GFS, JMA, and Best Match agree
+4. Whether the independent models agree
+5. Whether enough new precipitation fell for a powder surface
 
 The rules can be summarized as:
 
-- **Dry powder**: mid and top are clearly below freezing (mid temperature about ≤ −6°C, or wet-bulb clearly below about −5°C), the freezing level is below the base, and there is no credible rain.
-- **Medium powder**: still below freezing, but milder.
+- **Dry powder**: mid and top are clearly below freezing (mid temperature about ≤ −6°C, or wet-bulb clearly below about −5°C), the freezing level is below the base, there is no credible rain, and mid-mountain precipitation in the 24 hours ending at 16:00 is at least 3 mm.
+- **Medium powder**: still below freezing, but milder, with the same 3 mm new-snow check.
+- **Cold dry snow**: the temperature call would be dry powder, but less than 3 mm fell in that 24-hour window. The snow is cold and dry. It is not fresh powder to ski.
+- **Dry snow**: the temperature call would be medium powder, with the same lack of new snow.
 - **Dry above, wet below**: the freezing level sits between base and mid, or the base is near or above 0°C while the mountain stays cold.
 - **Wet snow**: at the elevations being skied, wet-bulb temperature is near 0°C.
 - **Rain or mixed**: wet-bulb at that elevation is above 0°C and there is precipitation, or credible rain remains after filtering.
@@ -76,6 +79,10 @@ The report lists the freezing level, temperature, wet-bulb, and precipitation be
 Freezing level: GFS and Best Match usually provide the field. ECMWF and JMA often leave it empty on Open-Meteo. GFS also sometimes reports 0 m even when the mountain is clearly below freezing. When the value is missing or clearly implausible, the tool estimates the freezing level from the three elevation temperatures.
 
 Rain: Open-Meteo's `rain` field can show small false values at cold high elevations. When wet-bulb is clearly below 0°C, those small amounts are ignored.
+
+Agreement: Best Match is often a copy of another model. On some days it matches JMA hour by hour; later in the forecast it often matches ECMWF. When Best Match temperature and precipitation match another model for that resort and day, the report still shows Best Match, but the consensus and the agreement count use only the independent models. A copied series is not a second vote.
+
+New snow: the 3 mm check uses liquid precipitation only. It does not use Open-Meteo's snowfall field or the snow-to-liquid ratio. The fetch includes the day before the report window so the first day's 24-hour total can include the previous evening.
 
 ## Limits
 

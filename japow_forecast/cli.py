@@ -31,7 +31,8 @@ def main(argv: list[str] | None = None) -> int:
     times: list[str] = []
 
     try:
-        fetch = fetch_forecasts(config, start, end)
+        # One extra day so the 24-hour new-snow window for the first forecast day is complete.
+        fetch = fetch_forecasts(config, start - timedelta(days=1), end)
         series = fetch.series
         times = fetch.times
         fetch_errors = fetch.errors
@@ -55,6 +56,12 @@ def main(argv: list[str] | None = None) -> int:
         _write_json(Path(args.json_out), report, fetch)
         print(f"Wrote JSON: {args.json_out}")
 
+    if fetch_errors:
+        print(
+            "The report was written, but at least one elevation request failed. Do not treat it as a complete forecast.",
+            file=sys.stderr,
+        )
+        return 1
     if not report.data_ok:
         print("The report was written, but it contains no usable forecast numbers.", file=sys.stderr)
         return 1
@@ -125,6 +132,9 @@ def _write_json(path: Path, report, fetch) -> None:
                 "quality": item.quality,
                 "quality_label": QUALITY_LABEL[item.quality],
                 "agreement": item.agreement,
+                "models_used": item.models_used,
+                "fresh_snow_mm": item.fresh_snow_mm,
+                "duplicate_of": item.duplicate_of,
                 "freezing_level_m": item.consensus_freezing_level_m,
                 "reasons": item.reasons,
             }
