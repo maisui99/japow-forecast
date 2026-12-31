@@ -23,21 +23,21 @@ QUALITY_ORDER = (
     "rain_mix",
     "unknown",
 )
-QUALITY_ZH = {
-    "dry_powder": "干粉",
-    "medium_powder": "中等粉雪",
-    "upper_dry_base_wet": "上干下湿",
-    "wet_snow": "湿雪",
-    "rain_mix": "雨雪",
-    "unknown": "数据不足",
+QUALITY_LABEL = {
+    "dry_powder": "Dry powder",
+    "medium_powder": "Medium powder",
+    "upper_dry_base_wet": "Dry above, wet below",
+    "wet_snow": "Wet snow",
+    "rain_mix": "Rain or mixed",
+    "unknown": "Insufficient data",
 }
 QUALITY_HINT = {
-    "dry_powder": "山腰与山顶明显低于冰点，冻结高度低于山脚，降水以降雪为主。",
-    "medium_powder": "仍在冰点以下，但温度较温和，雪质不如深冷干粉蓬松。",
-    "upper_dry_base_wet": "山上仍冷、山下接近或高于冰点，常见山腰干雪、山脚湿雪或雨夹雪。",
-    "wet_snow": "滑雪高度湿球温度接近 0°C，雪偏湿、偏沉。",
-    "rain_mix": "该高度有较可信的降雨信号，或湿球高于 0°C 且有降水。",
-    "unknown": "该日缺少足够的模式数据，无法判断。",
+    "dry_powder": "Mid and top are well below freezing, the freezing level is below the base, and precipitation is mostly snow.",
+    "medium_powder": "Still below freezing, but milder, so the snow is less fluffy than cold dry powder.",
+    "upper_dry_base_wet": "The upper mountain is still cold while the base is near or above freezing. Mid-mountain can be dry while the base is wet snow or mixed.",
+    "wet_snow": "Wet-bulb temperature at skiing elevation is near 0°C, so the snow is wet and heavy.",
+    "rain_mix": "There is a credible rain signal at this elevation, or the wet-bulb is above 0°C with precipitation.",
+    "unknown": "This day does not have enough model data to classify.",
 }
 
 
@@ -144,7 +144,7 @@ def classify_resort_day(
             consensus_freezing_level_m=None,
             bands=empty_bands,
             model_days=[],
-            reasons=["该日没有可用的逐小时预报。"],
+            reasons=["No hourly forecast is available for this day."],
         )
 
     consensus_bands = {
@@ -375,7 +375,7 @@ def _classify_model_day(
     rain_risk = any(_band_rain_risk(bands[band]) for band in ELEVATIONS)
     notes = []
     if source == "estimated":
-        notes.append("该模式无可靠冻结高度，改用三海拔气温估算。")
+        notes.append("This model has no reliable freezing level, so it is estimated from the three elevation temperatures.")
     return ModelDay(
         model=model,
         freezing_level_m=freezing_level,
@@ -507,31 +507,31 @@ def _reasons(
 ) -> list[str]:
     mid, base, top = bands["mid"], bands["base"], bands["top"]
     reasons = [
-        f"综合判断为{QUALITY_ZH[quality]}。{QUALITY_HINT[quality]}",
+        f"Consensus: {QUALITY_LABEL[quality]}. {QUALITY_HINT[quality]}",
         (
-            f"山腰日间气温 {_fmt_temp(mid.t_mean)}，湿球 {_fmt_temp(mid.tw_mean)}；"
-            f"山顶气温 {_fmt_temp(top.t_mean)}，湿球 {_fmt_temp(top.tw_mean)}；"
-            f"山脚气温 {_fmt_temp(base.t_mean)}，湿球 {_fmt_temp(base.tw_mean)}。"
+            f"Daytime mid temperature {_fmt_temp(mid.t_mean)}, wet-bulb {_fmt_temp(mid.tw_mean)}; "
+            f"top {_fmt_temp(top.t_mean)}, wet-bulb {_fmt_temp(top.tw_mean)}; "
+            f"base {_fmt_temp(base.t_mean)}, wet-bulb {_fmt_temp(base.tw_mean)}."
         ),
     ]
     if freezing_level_m is None:
-        reasons.append("冻结高度缺失。")
+        reasons.append("Freezing level is missing.")
     else:
         reasons.append(
-            f"冻结高度约 {freezing_level_m:.0f} m"
-            f"（山脚 {resort.base_m:.0f} / 山腰 {resort.mid_m:.0f} / 山顶 {resort.top_m:.0f} m）。"
+            f"Freezing level about {freezing_level_m:.0f} m "
+            f"(base {resort.base_m:.0f} / mid {resort.mid_m:.0f} / top {resort.top_m:.0f} m)."
         )
     reasons.append(
-        f"日间降水中位数：山脚 {_fmt_mm(base.precip_mm)}，山腰 {_fmt_mm(mid.precip_mm)}，"
-        f"山顶 {_fmt_mm(top.precip_mm)}；过滤后降雨：山脚 {_fmt_mm(base.rain_mm)}，"
-        f"山腰 {_fmt_mm(mid.rain_mm)}，山顶 {_fmt_mm(top.rain_mm)}。"
+        f"Median daytime precipitation: base {_fmt_mm(base.precip_mm)}, mid {_fmt_mm(mid.precip_mm)}, "
+        f"top {_fmt_mm(top.precip_mm)}; filtered rain: base {_fmt_mm(base.rain_mm)}, "
+        f"mid {_fmt_mm(mid.rain_mm)}, top {_fmt_mm(top.rain_mm)}."
     )
     votes = ", ".join(
-        f"{MODEL_LABELS.get(md.model, md.model)}={QUALITY_ZH[md.quality]}"
+        f"{MODEL_LABELS.get(md.model, md.model)}={QUALITY_LABEL[md.quality]}"
         for md in model_days
     )
-    reasons.append(f"分模式结果：{votes}。")
-    reasons.append("未使用 Open-Meteo 雪水比；该字段接近固定 7:1，不能区分干粉与湿雪。")
+    reasons.append(f"Model calls: {votes}.")
+    reasons.append("Open-Meteo snow-to-liquid ratio is not used; it stays near 7:1 and cannot separate dry powder from wet snow.")
     return reasons
 
 

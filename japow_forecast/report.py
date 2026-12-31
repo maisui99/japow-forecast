@@ -1,4 +1,4 @@
-"""Render a self-contained Simplified Chinese HTML report."""
+"""Render a self-contained English HTML report."""
 
 from __future__ import annotations
 
@@ -9,11 +9,11 @@ from pathlib import Path
 
 from japow_forecast.classify import (
     QUALITY_HINT,
-    QUALITY_ZH,
+    QUALITY_LABEL,
     ForecastReport,
     ResortDay,
 )
-from japow_forecast.fetch import FetchResult, shanghai_timestamp
+from japow_forecast.fetch import FetchResult, japan_timestamp
 from japow_forecast.observations import OBSERVATIONS, SNAPSHOT_DATE, SNAPSHOT_SOURCE
 from japow_forecast.resorts import ELEVATION_LABELS, ELEVATIONS, MODEL_LABELS, Resort, ResortConfig
 
@@ -48,17 +48,17 @@ def render_html(
     fetched_at: datetime | None = None,
 ) -> str:
     fetched = fetched_at or (fetch.fetched_at_utc if fetch else None)
-    fetched_label = shanghai_timestamp(fetched) if fetched else "未能获取"
+    fetched_label = japan_timestamp(fetched) if fetched else "Not fetched"
     conclusion = build_conclusion(config, report)
     return f"""<!DOCTYPE html>
-<html lang="zh-Hans">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>日本雪场雪质预测 {report.start.isoformat()} – {report.end.isoformat()}</title>
-<meta name="description" content="日本滑雪场雪质预测：干粉、中等粉雪、上干下湿、湿雪与雨雪。数据来自 Open-Meteo 多模式预报。">
-<meta property="og:title" content="日本雪场雪质预测 {report.start.isoformat()} – {report.end.isoformat()}">
-<meta property="og:description" content="10 个日本雪场的多模式雪质预报，含冻结高度、气温、湿球与降水依据。">
+<title>Japan snow-quality forecast {report.start.isoformat()} – {report.end.isoformat()}</title>
+<meta name="description" content="Snow-quality forecast for Japanese ski resorts: dry powder, medium powder, dry above and wet below, wet snow, and rain or mixed. Data from Open-Meteo multi-model forecasts.">
+<meta property="og:title" content="Japan snow-quality forecast {report.start.isoformat()} – {report.end.isoformat()}">
+<meta property="og:description" content="Multi-model snow-quality forecast for 10 Japanese ski resorts, with freezing level, temperature, wet-bulb, and precipitation.">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary">
 <style>
@@ -68,56 +68,56 @@ def render_html(
 <body>
 <main>
   <header class="hero">
-    <p class="eyebrow">japow-forecast · 开源雪质预测</p>
-    <h1>日本雪场雪质预测报告</h1>
-    <p class="window">预报窗口：{report.start.isoformat()} 至 {report.end.isoformat()}（日本日期） · 日间 08:00–16:00 JST</p>
-    <p class="meta">数据源：<a href="https://open-meteo.com/">Open-Meteo</a>
-      （Best Match / ECMWF IFS / GFS / JMA） · 抓取时间：{html.escape(fetched_label)}</p>
+    <p class="eyebrow">japow-forecast · open-source snow-quality forecast</p>
+    <h1>Japan ski-resort snow-quality report</h1>
+    <p class="window">Forecast window: {report.start.isoformat()} to {report.end.isoformat()} (Japan dates) · daytime 08:00–16:00 JST</p>
+    <p class="meta">Source: <a href="https://open-meteo.com/">Open-Meteo</a>
+      (Best Match / ECMWF IFS / GFS / JMA) · fetched {html.escape(fetched_label)}</p>
   </header>
 
   <section class="card conclusion">
-    <h2>结论</h2>
+    <h2>Summary</h2>
     {conclusion}
   </section>
 
   {_alert_block(report, fetch)}
 
   <section class="card">
-    <h2>雪场 × 日期</h2>
-    <p class="lead">默认显示多模式综合判断。可用下方按钮切换 Best Match、ECMWF、GFS、JMA，交叉核对。数字为模式一致数。点开下方各雪场可看气温、湿球、冻结高度和降水。</p>
+    <h2>Resort × date</h2>
+    <p class="lead">The default view is the multi-model consensus. Use the buttons to switch to Best Match, ECMWF, GFS, or JMA. The small number is how many models agree. Open a resort below for temperature, wet-bulb, freezing level, and precipitation.</p>
     {_model_tabs(config)}
     <div id="matrix">{_summary_table(config, report)}</div>
     {_legend()}
   </section>
 
   <section class="card">
-    <h2>支持数据</h2>
-    <p class="lead">气温、湿球、降水为各模式日间统计的中位数。冻结高度优先采用模式值；ECMWF 与 JMA 在 Open-Meteo 中通常不提供该字段，此时用山脚/山腰/山顶气温估算。Open-Meteo 降雪量接近降水量 × 0.7，雪水比几乎总是约 7:1，本报告不用它判断干湿。</p>
+    <h2>Supporting data</h2>
+    <p class="lead">Temperature, wet-bulb, and precipitation are medians of the daytime model values. Freezing level uses the model value when it is available. ECMWF and JMA usually omit that field on Open-Meteo, so the tool estimates it from base, mid, and top temperatures. Open-Meteo snowfall is about precipitation × 0.7 cm/mm, so the snow-to-liquid ratio stays near 7:1. This report does not use that ratio to judge dry or wet snow.</p>
     {_support_tables(config, report)}
   </section>
 
   <section class="card">
-    <h2>近况对照（SURF&amp;SNOW，{SNAPSHOT_DATE}）</h2>
-    <p class="lead">下面是公开页面上的积雪、雪质和开放状态快照，用来对照出行前的现场条件。它们不参与本工具的雪质算法，也不会被写成预报结论。出发前请再打开原页面核对。</p>
+    <h2>Recent conditions (SURF&amp;SNOW, {SNAPSHOT_DATE})</h2>
+    <p class="lead">These are snow depth, snow type, and open-status snapshots from public pages, for comparison before a trip. They are not inputs to the forecast and are not written as forecast conclusions. Check the original pages again before you travel. Labels are English translations of the Japanese page text.</p>
     {_observations(config)}
   </section>
 
   <section class="card">
-    <h2>分雪场说明</h2>
+    <h2>Resort notes</h2>
     {_resort_details(config, report)}
   </section>
 
   <section class="card notes">
-    <h2>方法、局限与来源</h2>
+    <h2>Method, limits, and sources</h2>
     <ul>
-      <li>判断依据是日间（约 08:00–16:00 日本时间）山脚、山腰、山顶的气温和湿球温度，冻结高度相对各海拔的位置，降水类型，以及 ECMWF、GFS、JMA、Best Match 的一致性。</li>
-      <li>干粉：山腰湿球明显低于约 −5°C 或气温约 ≤ −6°C，冻结高度低于山脚，且无可信降雨。中等粉雪：仍低于冰点但更温和。上干下湿：冻结高度介于山脚与山腰，或山脚接近/高于 0°C 而山上仍冷。湿雪：滑雪高度湿球接近 0°C。雨雪：该高度湿球高于 0°C 且有降水，或过滤后仍有可信降雨。</li>
-      <li><strong>雪水比局限：</strong>Open-Meteo 文档写明降雪由降水按约 7 cm 雪 / 10 mm 水换算。即便二世古气温 −10°C，该比值也几乎不变，因此不能用来区分干粉和湿雪。</li>
-      <li>Open-Meteo 的 rain 字段在寒冷高海拔偶发小的虚假数值。本工具在湿球明显低于 0°C 时忽略这些小雨量，改看湿球、冻结高度和多模式一致性。</li>
-      <li>JMA MSM 预报时效大约 4 天。更远的日期上，JMA seamless 主要是较粗的 GSM；Best Match 在日本近时效会优先 MSM，超出后回退到全球模式。</li>
-      <li>山区网格仍可能平滑地形。坐标、海拔可在 <code>resorts.json</code> 中修改。本报告是模式预报，不是现场观测。</li>
-      <li>现场雪质可对照 <a href="https://surfsnow.jp/">SURF&amp;SNOW</a>。报告中的近况卡片来自 {SNAPSHOT_DATE} 公开页面快照，运行工具时不会自动抓取该站。</li>
-      <li>天气数据来自 <a href="https://open-meteo.com/">Open-Meteo.com</a>，许可 CC BY 4.0。原始模式来自 ECMWF、NOAA、JMA 等机构。</li>
+      <li>Each call uses daytime skiing hours (about 08:00–16:00 Japan time): base, mid, and top temperature and wet-bulb temperature, the freezing level relative to those elevations, precipitation type, and agreement among ECMWF, GFS, JMA, and Best Match.</li>
+      <li>Dry powder: mid-mountain wet-bulb clearly below about −5°C or air temperature about ≤ −6°C, freezing level below the base, and no credible rain. Medium powder: still below freezing, but milder. Dry above, wet below: freezing level between base and mid, or the base near or above 0°C while the mountain stays cold. Wet snow: wet-bulb near 0°C at skiing elevation. Rain or mixed: wet-bulb above 0°C with precipitation, or credible rain after filtering.</li>
+      <li><strong>Snow-to-liquid limit:</strong> Open-Meteo documents snowfall as precipitation converted at about 7 cm of snow per 10 mm of water. Even at −19°C in Niseko, that ratio barely changes, so it cannot separate dry powder from wet snow.</li>
+      <li>Open-Meteo's rain field sometimes shows small false values at cold high elevations. When wet-bulb is clearly below 0°C, the tool ignores those small amounts and uses wet-bulb, freezing level, and model agreement instead.</li>
+      <li>JMA MSM forecasts reach about 4 days. Beyond that, JMA seamless is mainly the coarser GSM. Near term, Best Match in Japan prefers MSM, then falls back to the global models.</li>
+      <li>Mountain grids can still smooth terrain. Coordinates and elevations can be edited in <code>resorts.json</code>. This report is a model forecast, not a field observation.</li>
+      <li>On-site snow can be compared with <a href="https://surfsnow.jp/">SURF&amp;SNOW</a>. The condition cards come from a {SNAPSHOT_DATE} snapshot of public pages. Running the tool does not scrape that site.</li>
+      <li>Weather data from <a href="https://open-meteo.com/">Open-Meteo.com</a>, licensed CC BY 4.0. The underlying models come from ECMWF, NOAA, JMA, and other agencies.</li>
     </ul>
   </section>
 </main>
@@ -131,9 +131,9 @@ def render_html(
 
 def build_conclusion(config: ResortConfig, report: ForecastReport) -> str:
     if not report.data_ok:
-        errors = "；".join(report.fetch_errors) if report.fetch_errors else "没有可用预报。"
+        errors = "; ".join(report.fetch_errors) if report.fetch_errors else "No usable forecast."
         return (
-            "<p>未能取得可用的实时预报，因此本报告不给出雪质判断，也不编造数字。</p>"
+            "<p>No usable live forecast was retrieved, so this report gives no snow-quality call and invents no numbers.</p>"
             f"<p class='warn'>{html.escape(errors)}</p>"
         )
 
@@ -148,33 +148,33 @@ def build_conclusion(config: ResortConfig, report: ForecastReport) -> str:
         wet = sum(1 for item in days if item.quality in {"wet_snow", "rain_mix"})
         scores.append((dry, medium, resort))
         if dry >= 3:
-            dry_notes.append(f"{resort.name_zh}（{dry} 天干粉）")
+            dry_notes.append(f"{resort.name_en} ({dry} dry-powder days)")
         if wet or split:
             bits = []
             if split:
-                bits.append(f"{split} 天上干下湿")
+                bits.append(f"{split} dry-above, wet-below days")
             if wet:
-                bits.append(f"{wet} 天湿雪或雨雪")
-            wet_notes.append(f"{resort.name_zh}（{'，'.join(bits)}）")
+                bits.append(f"{wet} wet-snow or mixed days")
+            wet_notes.append(f"{resort.name_en} ({', '.join(bits)})")
 
     scores.sort(key=lambda item: (item[0], item[1]), reverse=True)
-    best = [item[2].name_zh for item in scores if item[0] == scores[0][0] and item[0] > 0]
+    best = [item[2].name_en for item in scores if item[0] == scores[0][0] and item[0] > 0]
     if not best:
-        best = [scores[0][2].name_zh]
+        best = [scores[0][2].name_en]
 
     parts = [
-        f"<p>在 {report.start.isoformat()} 至 {report.end.isoformat()} 这几天，"
-        f"按当前多模式预报，干粉信号相对更稳的是<strong>{'、'.join(best)}</strong>。"
-        "北海道与高纬寒冷雪场通常比本州低海拔山脚更容易保持干雪。</p>"
+        f"<p>From {report.start.isoformat()} to {report.end.isoformat()}, "
+        f"the current multi-model forecast shows the steadiest dry-powder signal at <strong>{', '.join(best)}</strong>. "
+        "Hokkaido and other cold, higher-latitude resorts usually hold dry snow more easily than low bases on Honshu.</p>"
     ]
     if dry_notes:
-        parts.append("<p>干粉日较多：" + "、".join(dry_notes) + "。</p>")
+        parts.append("<p>More dry-powder days: " + ", ".join(dry_notes) + ".</p>")
     if wet_notes:
         parts.append(
-            "<p>需要留意山脚回暖或降水相态变化：" + "、".join(wet_notes) + "。</p>"
+            "<p>Watch for base warming or a change in precipitation type: " + ", ".join(wet_notes) + ".</p>"
         )
     parts.append(
-        "<p>这是模式预报，不是雪场实测。出行前请再对照临近预报和 SURF&amp;SNOW 等现场雪质信息。</p>"
+        "<p>This is a model forecast, not a resort measurement. Before travel, check the latest forecast and on-site snow reports such as SURF&amp;SNOW.</p>"
     )
     return "\n".join(parts)
 
@@ -186,7 +186,7 @@ def _alert_block(report: ForecastReport, fetch: FetchResult | None) -> str:
     if not messages:
         return ""
     items = "".join(f"<li>{html.escape(msg)}</li>" for msg in messages)
-    return f"<section class='card warn'><h2>数据获取警告</h2><ul>{items}</ul></section>"
+    return f"<section class='card warn'><h2>Data warnings</h2><ul>{items}</ul></section>"
 
 
 def _summary_table(config: ResortConfig, report: ForecastReport) -> str:
@@ -199,27 +199,27 @@ def _summary_table(config: ResortConfig, report: ForecastReport) -> str:
             cells.append(_quality_cell(item))
         rows.append(
             "<tr>"
-            f"<th><span class='zh'>{html.escape(resort.name_zh)}</span>"
-            f"<span class='en'>{html.escape(resort.name_en)}</span></th>"
+            f"<th><span class='zh'>{html.escape(resort.name_en)}</span>"
+            f"<span class='en'>{html.escape(resort.region)}</span></th>"
             + "".join(cells)
             + "</tr>"
         )
     return (
         "<div class='table-wrap'><table class='summary'>"
-        f"<thead><tr><th>雪场</th>{head}</tr></thead>"
+        f"<thead><tr><th>Resort</th>{head}</tr></thead>"
         f"<tbody>{''.join(rows)}</tbody></table></div>"
     )
 
 
 def _quality_cell(item: ResortDay) -> str:
     klass = QUALITY_CLASS[item.quality]
-    label = QUALITY_ZH[item.quality]
+    label = QUALITY_LABEL[item.quality]
     extra = "" if item.quality == "unknown" else f"<small>{html.escape(item.agreement)}</small>"
     return f"<td class='{klass}'><strong>{html.escape(label)}</strong>{extra}</td>"
 
 
 def _model_tabs(config: ResortConfig) -> str:
-    buttons = ['<button type="button" class="tab active" data-model="consensus">综合</button>']
+    buttons = ['<button type="button" class="tab active" data-model="consensus">Consensus</button>']
     for model in config.models:
         label = MODEL_LABELS.get(model, model)
         buttons.append(
@@ -236,14 +236,14 @@ def _observations(config: ResortConfig) -> str:
             continue
         cards.append(
             "<article class='obs'>"
-            f"<h3>{html.escape(resort.name_zh)}</h3>"
-            f"<p>积雪 {html.escape(item['depth'])} · 雪质 {html.escape(item['quality'])} · {html.escape(item['status'])}</p>"
-            f"<p><a href='{html.escape(item['url'])}'>查看来源</a></p>"
+            f"<h3>{html.escape(resort.name_en)}</h3>"
+            f"<p>Depth {html.escape(item['depth'])} · snow {html.escape(item['quality'])} · {html.escape(item['status'])}</p>"
+            f"<p><a href='{html.escape(item['url'])}'>Source</a></p>"
             "</article>"
         )
     source = html.escape(SNAPSHOT_SOURCE)
     return (
-        f"<p class='fine'>快照日期 {html.escape(SNAPSHOT_DATE)}，总表见 <a href='{source}'>SURF&amp;SNOW 开放与积雪列表</a>。</p>"
+        f"<p class='fine'>Snapshot date {html.escape(SNAPSHOT_DATE)}. Full list: <a href='{source}'>SURF&amp;SNOW open and snow-depth list</a>.</p>"
         "<div class='obs-grid'>" + "".join(cards) + "</div>"
     )
 
@@ -266,10 +266,10 @@ function render(model) {{
   const head = DAYS.map(d => `<th>${{d}}</th>`).join("");
   const body = rows.map(row => {{
     const cells = row.days.map(cell).join("");
-    return `<tr><th><span class="zh">${{row.zh}}</span><span class="en">${{row.en}}</span></th>${{cells}}</tr>`;
+    return `<tr><th><span class="zh">${{row.name}}</span><span class="en">${{row.region}}</span></th>${{cells}}</tr>`;
   }}).join("");
   document.getElementById("matrix").innerHTML =
-    `<div class="table-wrap"><table class="summary"><thead><tr><th>雪场</th>${{head}}</tr></thead><tbody>${{body}}</tbody></table></div>`;
+    `<div class="table-wrap"><table class="summary"><thead><tr><th>Resort</th>${{head}}</tr></thead><tbody>${{body}}</tbody></table></div>`;
   document.querySelectorAll("#modelTabs .tab").forEach(btn => {{
     btn.classList.toggle("active", btn.dataset.model === model);
   }});
@@ -296,12 +296,12 @@ def _matrix_payload(config: ResortConfig, report: ForecastReport, model: str | N
                 extra = ""
             days.append(
                 {
-                    "label": QUALITY_ZH[quality],
+                    "label": QUALITY_LABEL[quality],
                     "klass": QUALITY_CLASS[quality],
                     "extra": extra,
                 }
             )
-        rows.append({"zh": resort.name_zh, "en": resort.name_en, "days": days})
+        rows.append({"name": resort.name_en, "region": resort.region, "days": days})
     return rows
 
 
@@ -309,7 +309,7 @@ def _legend() -> str:
     chips = []
     for key in ("dry_powder", "medium_powder", "upper_dry_base_wet", "wet_snow", "rain_mix"):
         chips.append(
-            f"<span class='chip {QUALITY_CLASS[key]}'>{QUALITY_ZH[key]}</span>"
+            f"<span class='chip {QUALITY_CLASS[key]}'>{QUALITY_LABEL[key]}</span>"
         )
     return "<p class='legend'>" + "".join(chips) + "</p>"
 
@@ -325,8 +325,8 @@ def _support_tables(config: ResortConfig, report: ForecastReport) -> str:
             top = item.bands["top"]
             rows.append(
                 "<tr>"
-                f"<th>{html.escape(resort.name_zh)}</th>"
-                f"<td class='{QUALITY_CLASS[item.quality]}'>{QUALITY_ZH[item.quality]}</td>"
+                f"<th>{html.escape(resort.name_en)}</th>"
+                f"<td class='{QUALITY_CLASS[item.quality]}'>{QUALITY_LABEL[item.quality]}</td>"
                 f"<td>{_num(item.consensus_freezing_level_m, 0)}</td>"
                 f"<td>{_num(base.t_mean)}</td>"
                 f"<td>{_num(mid.t_mean)}</td>"
@@ -344,10 +344,10 @@ def _support_tables(config: ResortConfig, report: ForecastReport) -> str:
             f"<h3>{day.isoformat()}</h3>"
             "<div class='table-wrap'><table class='support'>"
             "<thead><tr>"
-            "<th>雪场</th><th>判断</th><th>冻结高度 m</th>"
-            "<th>山脚气温</th><th>山腰气温</th><th>山顶气温</th>"
-            "<th>山脚湿球</th><th>山腰湿球</th><th>山顶湿球</th>"
-            "<th>山腰降水 mm</th><th>山脚雨 mm</th><th>山腰雨 mm</th><th>一致</th>"
+            "<th>Resort</th><th>Call</th><th>Freezing level m</th>"
+            "<th>Base temp</th><th>Mid temp</th><th>Top temp</th>"
+            "<th>Base wet-bulb</th><th>Mid wet-bulb</th><th>Top wet-bulb</th>"
+            "<th>Mid precip mm</th><th>Base rain mm</th><th>Mid rain mm</th><th>Agree</th>"
             "</tr></thead>"
             f"<tbody>{''.join(rows)}</tbody></table></div>"
         )
@@ -364,7 +364,7 @@ def _resort_details(config: ResortConfig, report: ForecastReport) -> str:
             day_blocks.append(
                 f"<article class='day'>"
                 f"<h4>{day.isoformat()} · <span class='{QUALITY_CLASS[item.quality]} pad'>"
-                f"{QUALITY_ZH[item.quality]}</span> · 模式一致 {html.escape(item.agreement)}</h4>"
+                f"{QUALITY_LABEL[item.quality]}</span> · model agreement {html.escape(item.agreement)}</h4>"
                 f"{_band_table(item)}"
                 f"{_model_table(item)}"
                 f"<ul class='reasons'>{reasons}</ul>"
@@ -373,8 +373,8 @@ def _resort_details(config: ResortConfig, report: ForecastReport) -> str:
             )
         sections.append(
             "<details class='resort'>"
-            f"<summary><strong>{html.escape(resort.name_zh)}</strong> "
-            f"{html.escape(resort.name_en)} · {html.escape(resort.region)} · "
+            f"<summary><strong>{html.escape(resort.name_en)}</strong> "
+            f"{html.escape(resort.region)} · "
             f"{resort.lat:.3f}, {resort.lon:.3f} · "
             f"{resort.base_m:.0f}/{resort.mid_m:.0f}/{resort.top_m:.0f} m</summary>"
             f"{''.join(day_blocks)}"
@@ -390,7 +390,7 @@ def _band_table(item: ResortDay) -> str:
         rows.append(
             "<tr>"
             f"<th>{ELEVATION_LABELS[band]} {stats.elevation_m:.0f} m</th>"
-            f"<td>{QUALITY_ZH[stats.quality]}</td>"
+            f"<td>{QUALITY_LABEL[stats.quality]}</td>"
             f"<td>{_num(stats.t_mean)}</td>"
             f"<td>{_num(stats.t_max)}</td>"
             f"<td>{_num(stats.tw_mean)}</td>"
@@ -403,26 +403,26 @@ def _band_table(item: ResortDay) -> str:
         )
     return (
         "<div class='table-wrap'><table class='bands'>"
-        "<thead><tr><th>海拔</th><th>该层判断</th><th>均温</th><th>最高温</th>"
-        "<th>湿球均</th><th>湿球最高</th><th>降水 mm</th><th>原始雨 mm</th>"
-        "<th>过滤雨 mm</th><th>降雪 cm*</th></tr></thead>"
+        "<thead><tr><th>Elevation</th><th>Band call</th><th>Mean temp</th><th>Max temp</th>"
+        "<th>Mean wet-bulb</th><th>Max wet-bulb</th><th>Precip mm</th><th>Raw rain mm</th>"
+        "<th>Filtered rain mm</th><th>Snowfall cm*</th></tr></thead>"
         f"<tbody>{''.join(rows)}</tbody></table></div>"
-        "<p class='fine'>* 降雪厘米数仅供参考，Open-Meteo 雪水比接近固定 7:1。</p>"
+        "<p class='fine'>* Snowfall centimetres are reference only. The Open-Meteo snow-to-liquid ratio stays near 7:1.</p>"
     )
 
 
 def _model_table(item: ResortDay) -> str:
     if not item.model_days:
-        return "<p>无分模式数据。</p>"
+        return "<p>No per-model data.</p>"
     rows = []
     for model_day in item.model_days:
         mid = model_day.bands["mid"]
-        source = "模式" if model_day.freezing_level_source == "model" else "估算"
+        source = "model" if model_day.freezing_level_source == "model" else "estimated"
         rows.append(
             "<tr>"
             f"<th>{html.escape(MODEL_LABELS.get(model_day.model, model_day.model))}</th>"
-            f"<td>{QUALITY_ZH[model_day.quality]}</td>"
-            f"<td>{_num(model_day.freezing_level_m, 0)}（{source}）</td>"
+            f"<td>{QUALITY_LABEL[model_day.quality]}</td>"
+            f"<td>{_num(model_day.freezing_level_m, 0)} ({source})</td>"
             f"<td>{_num(mid.t_mean)}</td>"
             f"<td>{_num(mid.tw_mean)}</td>"
             f"<td>{_num(mid.precip_mm)}</td>"
@@ -431,8 +431,8 @@ def _model_table(item: ResortDay) -> str:
         )
     return (
         "<div class='table-wrap'><table class='models'>"
-        "<thead><tr><th>模式</th><th>判断</th><th>冻结高度</th>"
-        "<th>山腰气温</th><th>山腰湿球</th><th>山腰降水</th><th>山腰过滤雨</th></tr></thead>"
+        "<thead><tr><th>Model</th><th>Call</th><th>Freezing level</th>"
+        "<th>Mid temp</th><th>Mid wet-bulb</th><th>Mid precip</th><th>Mid filtered rain</th></tr></thead>"
         f"<tbody>{''.join(rows)}</tbody></table></div>"
     )
 
@@ -448,11 +448,11 @@ def _css() -> str:
 :root { color-scheme: light; }
 * { box-sizing: border-box; }
 body {
-  margin: 0; font-family: "PingFang SC", "Noto Sans SC", "Hiragino Sans GB",
-    "Microsoft YaHei", sans-serif; background: #f4f1ea; color: #1f2933;
+  margin: 0; font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  background: #f4f1ea; color: #1f2933;
   line-height: 1.55;
 }
-main { max-width: 1180px; margin: 0 auto; padding: 28px 18px 64px; }
+main { max-width: 1360px; margin: 0 auto; padding: 28px 18px 64px; }
 .hero { margin-bottom: 18px; }
 .eyebrow { letter-spacing: .08em; text-transform: uppercase; color: #6b7280; font-size: 12px; }
 h1 { margin: 4px 0 8px; font-size: 32px; }
@@ -471,7 +471,8 @@ table { border-collapse: collapse; width: 100%; font-size: 13px; }
 th, td { border-bottom: 1px solid #eee7db; padding: 8px 7px; text-align: center; }
 thead th { background: #f8f5ef; font-weight: 600; }
 tbody th { text-align: left; white-space: nowrap; }
-.summary td { min-width: 92px; }
+.summary td { min-width: 96px; }
+.summary td strong { font-size: 12px; line-height: 1.25; }
 .zh { display: block; font-weight: 700; }
 .en { display: block; color: #6b7280; font-size: 11px; font-weight: 400; }
 small { display: block; color: #4b5563; font-size: 11px; }

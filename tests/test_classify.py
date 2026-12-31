@@ -15,9 +15,7 @@ from japow_forecast.resorts import Resort
 def _resort() -> Resort:
     return Resort(
         id="niseko",
-        name_zh="二世古",
         name_en="Niseko",
-        name_ja="",
         region="",
         lat=42.86,
         lon=140.70,
